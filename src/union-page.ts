@@ -7,7 +7,7 @@ import './union-page.css';
 const elements = [['fire','Fire','작열'],['water','Water','수냉'],['wind','Wind','풍압'],
  ['electric','Electric','전격'],['iron','Iron','철갑']] as const;
 type Element = typeof elements[number][0];
-type Settings = {average:boolean;individual:boolean};
+
 type ElementSummary = {average:number|null;topPercent:number|null;count:number};
 type Roster = {status:'no-union'} | {status:'no-server'} | {
  status:'ready';
@@ -23,7 +23,7 @@ const supported = () => usesFirebase&&!isTestAccount();
 const rosterLifetime=60_000;
 let cachedRoster:{key:string;expires:number;request:Promise<{data:Roster}>}|undefined;
 function clearRoster(){cachedRoster=undefined;}
-for(const event of ['mimir-account-auth-changed','mimir-account-profile-changed','mimir-badges-changed']){
+for(const event of ['mimir-account-auth-changed','mimir-account-profile-changed','mimir-badges-changed','mimir-union-settings-changed']){
  document.addEventListener(event,clearRoster);
 }
 document.addEventListener('mimir-account-changed',()=>{
@@ -177,61 +177,4 @@ export function memberScoreGraphs(scores:Partial<Record<Element,number>>,topPerc
    <small>${score===undefined?'—':number(score)+'점'}</small>
   </div>`;
  }).join('');
-}
-
-export async function mountUnionSettings(root:HTMLElement){
- const account=selectedAccount();
- if(!accountSession.user||!account||!supported())return;
- root.hidden=false;
- root.innerHTML='<h2>유니온 스코어 공개 설정</h2><p class="union-settings-account"></p>'+
-  '<form><fieldset disabled><label><input type="checkbox" name="average"/> 유니온 평균에 내 점수 반영</label>'+
-  '<label><input type="checkbox" name="individual"/> 유니온원에게 내 점수 공개</label>'+
-  '<button class="primary" type="submit" disabled>저장</button></fieldset><p role="status"></p></form>';
- root.querySelector('.union-settings-account')!.textContent=account.nickname+' · '+account.server+' 서버';
- const form=root.querySelector('form')!;
- const fieldset=form.querySelector('fieldset')!;
- const button=form.querySelector('button')!;
- const status=form.querySelector('[role=status]')!;
- const average=form.querySelector<HTMLInputElement>('[name=average]')!;
- const individual=form.querySelector<HTMLInputElement>('[name=individual]')!;
- let saved:Settings;
- const setSaved=(data:Settings)=>{
-  saved=data;
-  average.checked=data.average;
-  individual.checked=data.individual;
-  button.disabled=true;
- };
- const load=async()=>{
-  status.textContent='설정을 불러오는 중…';
-  try{
-   const {data}=await api<{data:Settings}>('/union/settings',{openId:account.id});
-   setSaved(data);
-   fieldset.disabled=false;
-   status.textContent='';
-  }catch{
-   status.textContent='공개 설정을 불러오지 못했어요.';
-   const retry=document.createElement('button');
-   retry.type='button';
-   retry.textContent='다시 시도';
-   retry.onclick=()=>void load();
-   status.append(' ',retry);
-  }
- };
- form.onchange=()=>{button.disabled=average.checked===saved.average&&individual.checked===saved.individual;};
- form.onsubmit=async event=>{
-  event.preventDefault();
-  if(fieldset.disabled||button.disabled)return;
-  fieldset.disabled=true;
-  status.textContent='저장 중…';
-  try{
-   const settings={average:average.checked,individual:individual.checked};
-   const {data}=await api<{data:Settings}>('/union/settings',{openId:account.id,settings});
-   clearRoster();
-   setSaved(data);
-   status.textContent='저장했어요.';
-  }catch{
-   status.textContent='저장 결과를 확인하지 못했어요. 다시 시도해 주세요.';
-  }finally{fieldset.disabled=false;}
- };
- await load();
 }
