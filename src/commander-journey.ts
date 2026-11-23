@@ -6,6 +6,7 @@ import type {Growth} from './profile-data';
 import type {BadgeState} from '../shared/achievements';
 import {api,accountSession,isTestAccount,usesFirebase} from './account-client';
 import {buildRecap} from './recap-data';
+import {showRepresentativeBadge} from './representative-badge';
 import type {RecapContext,RecapCard} from './recap-data';
 import './commander-journey.css';
 const esc=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
@@ -17,6 +18,16 @@ document.addEventListener('mimir-badges-changed',event=>{const detail=(event as 
 function badgeSaveStatus(message:string,phase:string){document.querySelector('.badge-save-status')?.remove();const node=document.createElement('div');node.className='badge-save-status';node.setAttribute('role',phase==='failed'?'alert':'status');const text=document.createElement('span');text.textContent=message;node.append(text);if(phase==='failed'){const close=document.createElement('button');close.textContent='닫기';close.onclick=()=>node.remove();node.append(close);}document.body.append(node);if(phase==='saved')window.setTimeout(()=>node.remove(),4500);}
 document.addEventListener('mimir-account-changed',()=>document.querySelector('.badge-save-status')?.remove());
 function dialog(title:string){const d=document.createElement('dialog');d.className='journey-dialog';d.setAttribute('aria-label',title);d.innerHTML=`<header><h2>${title}</h2><button data-close aria-label="닫기">×</button></header><div class="journey-body"></div>`;document.body.append(d);d.querySelector('[data-close]')!.addEventListener('click',()=>d.close());d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();return d;}
+export async function loadRepresentativeBadge(root:HTMLElement,catalog?:Nikke[]){
+ const userId=accountSession.user?.id;
+ if(!userId)return;
+ const request=readBadges();
+ try{
+  const {representativeBadgeId:id}=await request;
+  const isCurrent=()=>root.isConnected&&accountSession.user?.id===userId&&cachedBadges?.request===request;
+  await showRepresentativeBadge(root,id,isCurrent,catalog);
+ }catch{/* Keep the default avatar if badges fail to load. */}
+}
 export async function showBadges(catalog:Nikke[],demo=false){
  const d=dialog('나의 뱃지'),body=d.querySelector<HTMLElement>('.journey-body')!;body.innerHTML=loadingMarkup("뱃지를 불러오는 중…");
  let state:BadgeState={unlocks:[],displayedBadgeIds:[]};
@@ -25,8 +36,29 @@ export async function showBadges(catalog:Nikke[],demo=false){
  const items=[...definitions,...state.unlocks.filter(u=>u.id.startsWith('worldcup_')).flatMap(u=>{const n=catalog.find(n=>u.id==='worldcup_'+n.id);return n?[{id:u.id,name:'최애의 아이',condition:'나의 정실 · '+n.name,comment:'내 아내임.',image:'/'+n.imageUrl}]:[];}),...state.unlocks.filter(u=>u.id.startsWith('ultimate_')).flatMap(u=>{const n=catalog.find(n=>n.blablaNameCode===Number(u.id.slice(9)));return n?[{id:u.id,name:'최강의 '+n.name,condition:'이 니케는 정말 최강입니다...',comment:'최강의 니케입니다!',image:'/'+n.imageUrl}]:[];})];
  const earned=new Map(state.unlocks.map(u=>[u.id,u.acquiredAt]));const displayLimit=10;let selected=[...(badgeDrafts.get(accountSession.user?.id??'')??state.displayedBadgeIds)],filter='all',notice='',busy=false;
  const pending=(id:string)=>!usesFirebase&&(['thousand_days','fashionista','battle_data'].includes(id)||id.startsWith('first_class_'));
- const render=()=>{body.innerHTML=`${demo||isTestAccount()?'<p class="journey-note">테스트 데이터 · 실제 획득 기록은 저장하지 않습니다.</p>':''}<p>획득 ${earned.size}개 · 전시 ${selected.length}/${displayLimit}</p><div class="badge-showcase" aria-label="전시할 뱃지">${selected.map(id=>{const b=items.find(b=>b.id===id);return b?`<button data-toggle="${esc(id)}" title="${esc(b.name)} 전시 해제"><img src="${esc(b.image)}" alt="${esc(b.name)}"/></button>`:'';}).join('')||'<span>획득한 뱃지를 눌러 전시하세요.</span>'}</div><div class="journey-tools"><button data-filter="all" aria-pressed="${filter==='all'}">전체</button><button data-filter="earned" aria-pressed="${filter==='earned'}">획득</button><button data-save ${busy||demo||JSON.stringify(selected)===JSON.stringify(state.displayedBadgeIds)?'disabled':''}>${busy?loadingMarkup('저장 중…'):'전시 저장'}</button></div><p class="journey-notice" role="status">${esc(notice)}</p><div class="achievement-grid">${items.filter(b=>filter!=='earned'||earned.has(b.id)).map(b=>{const unlocked=earned.has(b.id);const frame=b as typeof definitions[number];return `<button class="achievement ${unlocked?'earned':''}" data-toggle="${esc(b.id)}" aria-pressed="${selected.includes(b.id)}" ${!unlocked||busy?'disabled':''}><span class="achievement-art"><img src="${esc(b.image)}" alt="" loading="lazy" style="transform:scale(${frame.imageScale??1});object-position:${50+(frame.focusX??0)*50}% ${50+(frame.focusY??0)*50}%"/></span><strong>${esc(b.name)}</strong><span>${unlocked?esc(b.condition):'???'}</span><small>${unlocked?'획득 · '+new Date(earned.get(b.id)!).toLocaleDateString('ko-KR'):pending(b.id)?'조건 데이터 연동 대기':'미획득'}</small>${unlocked?`<em>${esc(b.comment)}</em>`:''}</button>`;}).join('')}${filter==='earned'&&earned.size===0?'<p>아직 획득한 뱃지가 없어요.</p>':''}</div>`;};
- body.addEventListener('click',e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>('button');if(!b||busy)return;if(b.dataset.filter){filter=b.dataset.filter;render();}if(b.dataset.toggle&&earned.has(b.dataset.toggle)){const id=b.dataset.toggle;if(selected.includes(id))selected=selected.filter(x=>x!==id);else if(selected.length<displayLimit)selected.push(id);else notice=`뱃지는 최대 ${displayLimit}개까지 전시할 수 있어요.`;render();}if(b.hasAttribute('data-save')&&!demo){const savingUser=accountSession.user?.id;if(!savingUser)return;if(pendingBadgeSaves.has(savingUser)){notice='이전 변경을 저장 중이에요.';render();return;}const ids=[...selected];busy=true;badgeDrafts.set(savingUser,ids);
+ const userId=accountSession.user?.id;
+ const canChooseRepresentative=usesFirebase&&!demo&&!isTestAccount();
+ let activeBadge='';
+ const showcase=()=>selected.map(id=>{
+  const badge=items.find(b=>b.id===id);
+  if(!badge)return '';
+  const active=activeBadge===id,isRepresentative=state.representativeBadgeId===id;
+  return `<div class="badge-showcase-item ${isRepresentative?'is-representative':' '} ${active?'is-active':''}"><button class="badge-showcase-select" data-select-showcase="${esc(id)}" aria-pressed="${active}" aria-label="${esc(badge.name)}${isRepresentative?' · 대표 뱃지':''}" ${busy?'disabled':''}><img src="${esc(badge.image)}" alt=""/></button>${active?`<button class="badge-showcase-remove" data-remove-showcase="${esc(id)}" aria-label="${esc(badge.name)} 전시 해제" ${busy?'disabled':''}>×</button>`:''}${active&&canChooseRepresentative?`<button class="badge-showcase-representative" data-mark-representative="${esc(id)}" aria-label="${esc(badge.name)} ${isRepresentative?'대표 해제':'대표 뱃지로 설정'}" ${busy?'disabled':''}>${isRepresentative?'대표 해제':'대표'}</button>`:isRepresentative?'<span class="badge-showcase-representative">대표</span>':''}</div>`;
+ }).join('')||'<span>획득한 뱃지를 눌러 전시하세요.</span>';
+ async function saveRepresentative(representative:string|null){
+  if(!userId||accountSession.user?.id!==userId||!canChooseRepresentative)return;
+  busy=true;notice='대표 뱃지를 저장하고 있어요.';render();
+  try{
+   const saved=await api<{representativeBadgeId:string|null}>('/badges/representative',{badgeId:representative||null});
+   if(accountSession.user?.id!==userId)return;
+   state={...state,representativeBadgeId:saved.representativeBadgeId};
+   notice='대표 뱃지를 저장했어요.';
+   document.dispatchEvent(new CustomEvent('mimir-badges-changed',{detail:{userId,state}}));
+  }catch(error){notice=(error as Error).message;}
+  finally{busy=false;if(d.isConnected)render();}
+ }
+ const render=()=>{body.innerHTML=`${demo||isTestAccount()?'<p class="journey-note">테스트 데이터 · 실제 획득 기록은 저장하지 않습니다.</p>':''}<p>획득 ${earned.size}개 · 전시 ${selected.length}/${displayLimit}</p><div class="badge-showcase" aria-label="전시할 뱃지">${showcase()}</div><div class="journey-tools"><button data-filter="all" aria-pressed="${filter==='all'}">전체</button><button data-filter="earned" aria-pressed="${filter==='earned'}">획득</button><button data-save ${busy||demo||JSON.stringify(selected)===JSON.stringify(state.displayedBadgeIds)?'disabled':''}>${busy?loadingMarkup('저장 중…'):'전시 저장'}</button></div><p class="journey-notice" role="status">${esc(notice)}</p><div class="achievement-grid">${items.filter(b=>filter!=='earned'||earned.has(b.id)).map(b=>{const unlocked=earned.has(b.id);const frame=b as typeof definitions[number];return `<button class="achievement ${unlocked?'earned':''}" data-toggle="${esc(b.id)}" aria-pressed="${selected.includes(b.id)}" ${!unlocked||busy?'disabled':''}><span class="achievement-art"><img src="${esc(b.image)}" alt="" loading="lazy" style="transform:scale(${frame.imageScale??1});object-position:${50+(frame.focusX??0)*50}% ${50+(frame.focusY??0)*50}%"/></span><strong>${esc(b.name)}</strong><span>${unlocked?esc(b.condition):'???'}</span><small>${unlocked?'획득 · '+new Date(earned.get(b.id)!).toLocaleDateString('ko-KR'):pending(b.id)?'조건 데이터 연동 대기':'미획득'}</small>${unlocked?`<em>${esc(b.comment)}</em>`:''}</button>`;}).join('')}${filter==='earned'&&earned.size===0?'<p>아직 획득한 뱃지가 없어요.</p>':''}</div>`;};
+ body.addEventListener('click',e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>('button');if(!b||busy)return;if(b.dataset.selectShowcase){activeBadge=b.dataset.selectShowcase;render();body.querySelector<HTMLButtonElement>('[data-select-showcase="'+CSS.escape(activeBadge)+'"]')?.focus();return;}if(b.dataset.removeShowcase){selected=selected.filter(id=>id!==b.dataset.removeShowcase);activeBadge='';render();body.querySelector<HTMLButtonElement>('[data-select-showcase], [data-filter]')?.focus();return;}if(b.dataset.markRepresentative){void saveRepresentative(state.representativeBadgeId===b.dataset.markRepresentative?null:b.dataset.markRepresentative);return;}if(b.dataset.filter){filter=b.dataset.filter;render();}if(b.dataset.toggle&&earned.has(b.dataset.toggle)){const id=b.dataset.toggle;if(selected.includes(id)){selected=selected.filter(x=>x!==id);if(activeBadge===id)activeBadge='';}else if(selected.length<displayLimit)selected.push(id);else notice=`뱃지는 최대 ${displayLimit}개까지 전시할 수 있어요.`;render();}if(b.hasAttribute('data-save')&&!demo){const savingUser=accountSession.user?.id;if(!savingUser)return;if(pendingBadgeSaves.has(savingUser)){notice='이전 변경을 저장 중이에요.';render();return;}const ids=[...selected];busy=true;badgeDrafts.set(savingUser,ids);
  const work=saveBadgeDisplay(state,ids,{persist:badgeIds=>api('/badges/display',{badgeIds}),isCurrent:()=>accountSession.user?.id===savingUser,apply:(next,phase,error)=>{state=next;notice=phase==='pending'?'화면에 반영했어요. 저장 중…':phase==='saved'?'전시 뱃지를 저장했어요.':'저장하지 못해 이전 전시로 되돌렸어요. '+error+' 선택은 유지됩니다. 다시 저장해 주세요.';badgeSaveStatus(notice,phase);if(phase==='saved')badgeDrafts.delete(savingUser);document.dispatchEvent(new CustomEvent('mimir-badges-changed',{detail:{userId:savingUser,state:next,phase,message:notice}}));if(d.isConnected)render();}}).catch(()=>{}).finally(()=>{pendingBadgeSaves.delete(savingUser);busy=false;if(d.isConnected)render();});pendingBadgeSaves.set(savingUser,work);d.close();
  }});render();
 }

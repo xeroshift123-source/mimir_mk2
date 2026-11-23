@@ -14,3 +14,28 @@
 :root .journey-dialog .recap-toolbar button:disabled{opacity:.25;cursor:default;background:transparent;border-color:transparent}
 .recap-notice{font-size:12px;line-height:1.6;margin:8px 0 0;color:inherit;opacity:.8}
 :root[data-theme=light] .journey-dialog .recap-toolbar button{color:#a04a0c}:root[data-theme=light] .journey-dialog .recap-toolbar [data-download]{color:#241408}
+
+
+.badge-showcase-item { position:relative; width:76px; height:76px; }
+.journey-dialog .badge-showcase-select { display:grid; place-items:center; width:100%; height:100%; padding:0; }
+.badge-showcase-item.is-active .badge-showcase-select { box-shadow:inset 0 0 0 3px var(--accent); }
+.journey-dialog .badge-showcase-remove,.journey-dialog .badge-showcase-representative {
+ position:absolute;
+ right:3px;
+ display:grid;
+ place-items:center;
+ min-width:24px;
+ min-height:22px;
+ margin:0;
+ padding:0 4px;
+ border-radius:5px;
+ background:var(--surface);
+ color:var(--text);
+ font-size:11px;
+ font-weight:700;
+ opacity:1;
+}
+.journey-dialog .badge-showcase-remove { top:3px; font-size:17px; line-height:1; }
+.journey-dialog .badge-showcase-representative { bottom:3px; }
+.journey-dialog .badge-showcase-item .badge-showcase-representative { background:#fff; color:#252525; }
+.journey-dialog .badge-showcase-item.is-representative .badge-showcase-representative { background:var(--accent); color:var(--on-accent); }

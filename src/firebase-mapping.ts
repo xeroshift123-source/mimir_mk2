@@ -11,7 +11,8 @@ export function linkedIds(data:LegacyRecord):string[]{return [...new Set([...(Ar
 export function linkedAccount(id:string,data:LegacyRecord,selected:string):LinkedAccount{return {id,nickname:String(data.nickname||'지휘관 정보 없음'),server:String(data.server||'알 수 없음'),updatedAt:savedDate(data.lastUpdatedAt),selected:id===selected};}
 export function savedBadges(data:LegacyRecord):BadgeState{
  const unlocks=Object.entries(data.badgeUnlocks??{}).map(([id,value])=>({id,acquiredAt:savedDate((value as LegacyRecord)?.acquiredAt)}));
- return {unlocks,displayedBadgeIds:(Array.isArray(data.displayedBadgeIds)?data.displayedBadgeIds:[]).filter((id:string)=>unlocks.some(u=>u.id===id)).slice(0,10)};
+ const representativeBadgeId=unlocks.find(u=>u.id===data.representativeBadgeId)?.id;
+ return {unlocks,displayedBadgeIds:(Array.isArray(data.displayedBadgeIds)?data.displayedBadgeIds:[]).filter((id:string)=>unlocks.some(u=>u.id===id)).slice(0,10),...(representativeBadgeId?{representativeBadgeId}:{})};
 }
 export function savedProfile(account:LinkedAccount,data:LegacyRecord,stored:LegacyRecord):AccountProfile{
  const scores:Record<string,SavedScore>={};

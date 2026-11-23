@@ -1,6 +1,6 @@
 import type {RawProfile,RawCharacter} from './account.js';
 export interface BadgeUnlock {id:string;acquiredAt:string}
-export interface BadgeState {unlocks:BadgeUnlock[];displayedBadgeIds:string[]}
+export interface BadgeState {unlocks:BadgeUnlock[];displayedBadgeIds:string[];representativeBadgeId?:string|null}
 export const overloaded=(e:RawCharacter['equipment'][number])=>e.tier>=10||e.overloadOptions.some(id=>id!==0);
 export function ultimate(c:RawCharacter){
  const equipment=new Map(c.equipment.map(e=>[e.slot,e]));

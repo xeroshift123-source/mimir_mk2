@@ -37,6 +37,14 @@ async function callFunction(name:string,body:unknown={},authenticated=true):Prom
  if(name.includes('DisplayedBadges')||name.includes('/badges/'))console.info('뱃지 저장 API',name,Math.round(performance.now()-started)+'ms');
  if(!response.ok||data.success!==true)throw Error(data.error??'요청을 처리하지 못했어요.');return data;
 }
+async function refreshAchievements(uid:string){
+ if(auth.currentUser?.uid!==uid)return;
+ try{
+  await callFunction('evaluateAchievementBadges');
+  // The legacy evaluator returns at most four displayed badges. Reload the saved web state instead.
+  if(auth.currentUser?.uid===uid)document.dispatchEvent(new CustomEvent('mimir-badges-changed'));
+ }catch(error){console.warn('업적 뱃지 갱신:',(error as Error).message);}
+}
 async function session():Promise<AccountSession>{
  await auth.authStateReady();resetScope();const user=auth.currentUser;
  if(!user)return {configured:true,user:null,accounts:[]};
@@ -92,6 +100,7 @@ async function profile(id:string,refresh=false,onGrowth?:(profile:AccountProfile
   });
   commander=await syncCommander(id,user.uid,commander,showGrowth);
   commanders.set(id,commander);
+  void refreshAchievements(user.uid);
  }
  const comparisonRequest=callFunction('getMimirScoreComparisons',{openId:id}).catch(error=>{console.warn('평균 스코어 조회:',error.message);return null;});
  let result:LegacyRecord;try{result=await callFunction('getNikkeScores',{openId:id});}catch(error){result={data:{status:'error',results:{}},scoreError:(error as Error).message};}
@@ -153,7 +162,10 @@ async function publish(input:SharedDeckInput,id?:string){
  const user=requireUser(),data=legacyDeck(input,user.uid,String(userData.nickname||userData.displayName||user.displayName||'지휘관'));
  const ref=id?doc(db,'shared_decks',id):doc(collection(db,'shared_decks'));
  if(id){const old=await getDoc(ref);if(old.data()?.authorUid!==user.uid)throw Error('내가 작성한 덱만 수정할 수 있어요.');await updateDoc(ref,{...data,updatedAt:serverTimestamp()});}
- else await setDoc(ref,{...data,upvotes:0,downvotes:0,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+ else{
+  await setDoc(ref,{...data,upvotes:0,downvotes:0,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+  void refreshAchievements(user.uid);
+ }
  invalidateDecks();return {id:ref.id};
 }
 export async function firebaseApi(path:string,body?:any):Promise<any>{
@@ -163,8 +175,11 @@ export async function firebaseApi(path:string,body?:any):Promise<any>{
  if(path==='/logout'){await signOut(auth);resetScope();return {};}
  if(path==='/accounts/challenge'){requireUser();return {code:'미미르만만세'};}
  if(path==='/accounts/link'){
+  const user=requireUser();
   const url=new URL(body?.url??'');if(url.protocol!=='https:'||!['www.blablalink.com','blablalink.com'].includes(url.hostname)||url.pathname!=='/user'||url.username||url.password||url.port||!url.searchParams.get('openid'))throw Error('BLABLALINK의 HTTPS 프로필 주소를 입력해 주세요.');
-  await callFunction('scrapeNikkeProfile',{url:url.href});commanders.clear();profiles.clear();return await session();
+  await callFunction('scrapeNikkeProfile',{url:url.href});
+  if(auth.currentUser?.uid!==user.uid)throw Error('로그인 계정이 변경되었어요.');
+  commanders.clear();profiles.clear();void refreshAchievements(user.uid);return await session();
  }
  const unlink=path.match(/^\/accounts\/([^/]+)\/unlink$/);
  if(unlink){
@@ -180,9 +195,11 @@ export async function firebaseApi(path:string,body?:any):Promise<any>{
  if(path==='/account/delete'){if(body?.confirmation!=='탈퇴')throw Error('탈퇴 확인 문구를 입력해 주세요.');await reauthenticateWithPopup(requireUser(),provider());await callFunction('deleteMimirAccount');await signOut(auth);resetScope();return {};}
  if(path==='/badges'){requireUser();const snapshot=await getDoc(doc(db,'users',auth.currentUser!.uid));return savedBadges(snapshot.data()??{});}
  if(path==='/badges/display')return await callFunction('getMimirScoreComparisons/badges/display',body);
+ if(path==='/union/members'||path==='/union/settings')return await callFunction('getMimirScoreComparisons'+path,body);
+ if(path==='/badges/representative')return await callFunction('getMimirScoreComparisons/badges/representative',body);
  const statistics=path.match(/^\/statistics\/([^/]+)\/(\d+)$/);if(statistics)return (await callFunction('getNikkeStatistics',{openId:decodeURIComponent(statistics[1]),nameCode:Number(statistics[2])})).data;
  const showcase=path.match(/^\/users\/([^/]+)\/badges$/);if(showcase)return await callFunction('getMimirScoreComparisons/badges/showcase',{uid:decodeURIComponent(showcase[1])},false);
- if(path==='/worldcup/badge')throw Error('월드컵 뱃지 저장은 기존 Firebase 서버 기능 연결을 준비 중이에요. 결과 이미지는 저장할 수 있어요.');
+ if(path==='/worldcup/badge')return await callFunction('getMimirScoreComparisons/badges/worldcup',body);
  if(path.startsWith('/decks?'))return await listDecks(new URLSearchParams(path.split('?')[1]));
  if(path==='/decks'&&body)return await publish(body);
  const deck=path.match(/^\/decks\/([^/]+)\/(edit|delete|vote)$/);

@@ -44,7 +44,7 @@
 
 ## 남은 범위
 
-- 마크2에서 추가한 월드컵 우승 뱃지는 기존 Firebase 함수에 대응 API가 없다. 브라우저 결과·이미지 기능은 유지하며 서버 저장은 연결 대기 안내를 표시한다. 클라이언트에서 획득 기록을 직접 쓰거나 보안 규칙을 완화하지 않는다.
+- 월드컵 우승 뱃지는 `getMimirScoreComparisons/badges/worldcup`에서 로그인과 완료 결과 형식을 확인한 뒤 사용자별로 한 개를 저장한다. 월드컵 참가 목록이 바뀌면 `node deploy/sync-worldcup-catalog.cjs`로 서버 검증 목록을 갱신한다.
 - 기존 함수의 새 계정 연결·갱신, 뱃지 전시 저장, 게시·수정·추천·삭제는 코드 연결을 완료했으나 이 검증에서 실제 운영 데이터를 변경하며 시험하지 않았다.
 - Firebase 저장 스코어와 분포를 사용한다. 새 평균 조회 API를 통해 미보유 니케를 포함한 속성별 전체 평균과 개인 순위를 표시하고 평균 내림차순으로 정렬한다.
 - Netlify 운영 배포 전 별도 미리보기에서 캐시·라우팅을 확인하고 최종 배포 대상을 확정한다. 현재 원본 사이트와 DNS는 그대로 유지한다.
@@ -58,6 +58,10 @@
 firebase-functions/는 기존 함수를 덮어쓰지 않는 별도 mimir-comparisons 코드베이스다. getMimirScoreComparisons는 Firebase ID 토큰과 연동 소유권을 확인한 후 nikke_score_distributions의 피해량 분포를 읽고 평균 피해량 × 5 ÷ 1억으로 평균 스코어를 계산한다. 개별 기록이나 분포는 클라이언트에 노출하지 않는다. 유효 정책·24시간 이내 통계·20개 이상의 표본을 사용하고, 개인 순위는 계산 버전도 일치해야 한다. 미보유 니케의 전체 평균도 반환하며 프런트엔드는 평균 내림차순으로 정렬한다. 기존 getNikkeScores와 병렬 조회하고 실패 시 기존 개인 점수는 유지한다.
 
 배포 명령: firebase deploy --only functions:mimir-comparisons:getMimirScoreComparisons --project nikke-mimir --non-interactive
+
+### 운영 점수 집계 메모리
+
+2026-11-21 자정 집계가 JavaScript 힙 메모리 부족으로 중단됐다. 운영 `refreshDailyNikkeStatistics`의 메모리를 2GB로 변경한 뒤 스케줄러에서 수동 실행했고, 한국시간 오전 2시 1분에 새 점수 분포 저장을 확인했다. 원본 `functions/nikkeStatisticsSchedule.js`에도 2GB를 반영했다. 11월 22일 자정 자동 집계는 00시 3분 59초에 완료됐다.
 
 ## 뱃지 저장 개선
 

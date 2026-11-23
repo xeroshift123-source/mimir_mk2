@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {startWorldcup,chooseNikke,validWorldcup} from '../src/nikke-worldcup-model';
-test('even and odd brackets keep every chosen winner and finish after N-1 decisions',()=>{
- for(const n of [2,3,4,5,7,16,103,206])for(let target=0;target<n;target++){
+import {startWorldcup,chooseNikke,validWorldcup,worldcupPair} from '../src/nikke-worldcup-model';
+test('even and odd brackets keep every chosen winner and finish after N-1 elimination decisions',()=>{
+ for(const n of [2,3,4,5,6,7,16,103,206])for(let target=0;target<n;target++){
   const ids=Array.from({length:n},(_,i)=>String(i)),wanted=String(target);let state=startWorldcup(ids,()=>.37);assert.equal(state.pool.length,n);
-  while(state.pool.length>1){assert(validWorldcup(JSON.parse(JSON.stringify(state)),new Set(ids)));const pair=state.pool.slice(state.index,state.index+2);assert.equal(pair.length,2);state=chooseNikke(state,pair.includes(wanted)?wanted:pair[0],()=>.63);assert(state.picks<n);}
-  assert.equal(state.pool[0],wanted);assert.equal(state.picks,n-1);assert(validWorldcup(state,new Set(ids)));
+  while(state.pool.length>1){assert(validWorldcup(JSON.parse(JSON.stringify(state)),new Set(ids)));const pair=worldcupPair(state);assert.equal(pair.length,2);state=chooseNikke(state,pair.includes(wanted)?wanted:pair[0],()=>.63);assert(state.picks<n);}
+  assert.equal(state.pool[0],wanted);if(n>=4){assert.equal(state.semifinalLosers?.length,2);assert(state.thirdPlace);assert.equal(new Set([wanted,state.runnerUp,...state.semifinalLosers!]).size,4);}assert.equal(state.picks,n-1);assert(validWorldcup(state,new Set(ids)));
  }
 });
 test('invalid choices, duplicate entrants and corrupted saved states',()=>{
@@ -30,7 +30,7 @@ test('NPC scope is independent, off by default, and saved NPC brackets remain va
  for(const includeMassProduced of [false,true])for(const includeCollaboration of [false,true])for(const includeNpc of [false,true]){
  const selected=worldcupParticipants(catalog,{includeMassProduced,includeCollaboration,includeNpc});assert.equal(selected.filter(n=>n.isNpc).length,includeNpc?npcs.length:0);
  assert(selected.filter(n=>!n.isNpc).every(n=>(includeMassProduced||n.rank!=='R')&&(includeCollaboration||n.company!=='Abnormal')));
- let state=startWorldcup(selected.map(n=>n.id));while(state.pool.length>1)state=chooseNikke(state,state.pool[state.index]);assert(validWorldcup(JSON.parse(JSON.stringify(state)),new Set(catalog.map(n=>n.id))));
+ let state=startWorldcup(selected.map(n=>n.id));while(state.pool.length>1)state=chooseNikke(state,worldcupPair(state)[0]);assert(validWorldcup(JSON.parse(JSON.stringify(state)),new Set(catalog.map(n=>n.id))));
  }
  for(const n of npcs)assert(readFileSync('public/'+decodeURIComponent(n.imageUrl)).length>0);
 });

@@ -234,12 +234,34 @@ export async function showAccountDialog(){
 export function mountAccountPage(root:HTMLElement){
  root.innerHTML='<div class="account-breadcrumb"><a href="#">커맨드 센터</a><span>/</span>내 정보</div><section class="account-dialog account-page-panel" aria-labelledby="account-dialog-title"></section>';
  mountAccountContent(root.querySelector<HTMLElement>('.account-page-panel')!,true);
+ if(accountSession.user&&selectedAccount(accountSession)&&usesFirebase&&!isTestAccount()){
+  const settings=document.createElement('section');
+  settings.className='union-settings';
+  settings.hidden=true;
+  root.append(settings);
+  void import('./union-page').then(({mountUnionSettings})=>{
+   if(root.isConnected)void mountUnionSettings(settings);
+  });
+ }
 }
 function mountAccountContent(dialog:HTMLElement,page:boolean){
  const close=()=>{if(!page)(dialog as HTMLDialogElement).close();};
  let catalogRequest:Promise<import('./deck-model').Nikke[]>|undefined;
  const catalog=()=>catalogRequest??=(async()=>{const r=await fetch('/data/nikkes.json');if(!r.ok)throw Error('니케 정보를 불러오지 못했어요.');return await r.json();})().catch(e=>{catalogRequest=undefined;throw e;});
- const updateShowcase=async()=>{const target=dialog.querySelector<HTMLElement>('.account-badge-showcase'),userId=accountSession.user?.id;if(!target||!userId)return;try{const [journey,nikkes]=await Promise.all([import('./commander-journey'),catalog()]);if(target.isConnected&&accountSession.user?.id===userId)await journey.loadBadgeShowcase(target,nikkes);}catch{if(target.isConnected)target.textContent='뱃지를 불러오지 못했어요.';}};
+ const updateShowcase=async()=>{
+  const target=dialog.querySelector<HTMLElement>('.account-badge-showcase');
+  const avatar=dialog.querySelector<HTMLElement>('.account-profile-photo');
+  const userId=accountSession.user?.id;
+  if(!target||!userId)return;
+  try{
+   const [journey,nikkes]=await Promise.all([import('./commander-journey'),catalog()]);
+   if(!target.isConnected||accountSession.user?.id!==userId)return;
+   await Promise.all([
+    journey.loadBadgeShowcase(target,nikkes),
+    avatar&&usesFirebase?journey.loadRepresentativeBadge(avatar,nikkes):undefined,
+   ]);
+  }catch{if(target.isConnected)target.textContent='뱃지를 불러오지 못했어요.';}
+ };
  const controller=new AbortController();document.addEventListener('mimir-badges-changed',event=>{if(dialog.isConnected){void updateShowcase();const detail=(event as CustomEvent).detail;if(detail?.userId===accountSession.user?.id&&detail.message){notice=detail.message;const status=dialog.querySelector<HTMLElement>('.account-status');if(status)status.textContent=notice;}}},{signal:controller.signal});
  document.addEventListener('mimir-account-changed',()=>{if(dialog.isConnected)render();},{signal:controller.signal});
  const observer=new MutationObserver(()=>{if(!dialog.isConnected){controller.abort();observer.disconnect();}});queueMicrotask(()=>{if(dialog.isConnected)observer.observe(document.body,{childList:true,subtree:true});});

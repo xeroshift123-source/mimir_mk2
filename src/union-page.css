@@ -1,0 +1,40 @@
+#union-root { padding-top: var(--page-top, 32px); padding-bottom: 48px; min-height: 65vh; }
+.union-content { display: grid; gap: 16px; max-width: 920px; }
+.union-content > a { color: var(--accent-text); width: fit-content; }
+.union-content > button { justify-self: start; }
+.union-summary, .union-panel, .union-settings { background: var(--surface); color: var(--text); border-radius: 10px; padding: 20px; }
+.union-summary { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+.union-summary h2, .union-panel h2, .union-settings h2 { margin: 0 0 6px; font-size: 20px; overflow-wrap: anywhere; }
+.union-summary p, .union-panel > p, .union-settings p { color: var(--text-secondary); font-size: 14px; margin: 0; }
+.union-count { display: grid; gap: 4px; color: var(--text-secondary); font-size: 13px; }
+.union-count strong { color: var(--accent-text); font-size: 22px; font-variant-numeric: tabular-nums; }
+.union-strength { color: var(--accent-text); margin-top: 12px; font-size: 14px; }
+.union-strength:empty { display: none; }
+.union-ranks, .union-members { display: grid; gap: 5px; margin-top: 14px; }
+.union-rank { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px; background: var(--surface-raised); border-radius: 6px; }
+.union-element { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; white-space: nowrap; }
+.union-element img { width: 19px; height: 19px; object-fit: contain; }
+.union-track { height: 6px; background: var(--canvas); border-radius: 6px; overflow: hidden; margin-top: 5px; }
+.union-track i { display: block; height: 100%; border-radius: inherit; }
+.union-rank-label { font-size: 13px; font-weight: 700; }
+.union-rank small { color: var(--text-secondary); }
+.union-members details, .union-member-private { padding: 10px 12px; background: var(--surface-raised); border-radius: 6px; overflow-wrap: anywhere; }
+.union-members summary { cursor: pointer; }
+.union-member-identity { display: inline-flex; align-items: center; gap: 8px; vertical-align: middle; }
+.union-member-avatar { display: grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-text); overflow: hidden; font-size: 13px; font-weight: 800; }
+.union-member-avatar.has-representative-badge > span { display: none; }
+.union-member-avatar > img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.union-member-scores { display: grid; gap: 4px; padding-top: 9px; }
+.union-member-scores .union-rank { background: var(--surface); }
+.union-settings { max-width: 920px; margin-top: 16px; }
+.union-settings fieldset { border: 0; padding: 0; margin: 0; }
+.union-settings label { display: flex; align-items: center; gap: 8px; margin: 12px 0; cursor: pointer; }
+.union-settings input { width: 16px; height: 16px; accent-color: var(--accent); }
+.union-settings .primary { min-height: 36px; }
+.union-settings button:disabled { opacity: .55; cursor: default; }
+.union-settings [role=status]:not(:empty) { margin-top: 8px; }
+@media (max-width: 500px) {
+ .union-summary, .union-panel, .union-settings { padding: 14px; }
+ .union-rank { grid-template-columns: 50px minmax(0,1fr); gap: 4px 10px; }
+ .union-rank small { grid-column: 2; }
+}

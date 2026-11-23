@@ -2,10 +2,9 @@ import {loadingMarkup} from './loading';
 import {mountGrowthTooltip} from './builder-growth-tooltip';
 import {accountSession,readCommanderCharacters} from './account-client';
 import {rememberBuilderRaid} from './builder-navigation';
-import {catalogPanel,mountCatalogControls} from './nikke-catalog';
+import {catalogPanel,mountCatalogControls,loadNikkeCatalog,catalogTile,nikkeImage as img,nikkeBadges as badges} from './nikke-catalog';
 import {publishDeck} from './deck-publish';
 import './deck-library.css';
-import {elementIcon,burstIcon} from './card-design';
 import {emptyDeck,encodeDeck,decodeDeck,moveSlot,deckSlot,placeDeckNikke,matchesNikke,elements} from './deck-model';
 import type {Deck,Mode,Nikke} from './deck-model';
 import './builder.css';
@@ -13,14 +12,11 @@ import {raidHistory} from './data/raids';
 import type {RaidInfo} from './data/raids';
 
 const esc=(v:string)=>v.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
-const badges=(n:Nikke)=>`<span class="original-element"><img src="${elementIcon(n)}" alt="${elements[n.element]}"/></span><span class="original-burst"><img src="${burstIcon(n)}" alt="버스트 ${n.burst==='0'?'ALL':n.burst}"/></span>`;
 let catalog: Nikke[]=[];
-let pending: Promise<Nikke[]>|undefined;
-const load=()=>pending??=fetch('/data/nikkes.json').then(r=>{if(!r.ok)throw Error('니케 데이터를 불러오지 못했어요.');return r.json() as Promise<Nikke[]>;}).catch(e=>{pending=undefined;throw e;});
 
 export async function mountBuilder(root: HTMLElement, mode: Mode, isCurrent:()=>boolean,raid?:RaidInfo) {
  root.innerHTML=`<div class="builder-loading">${loadingMarkup("니케 목록을 불러오는 중…")}</div>`;
- try{catalog=await load();}catch{if(isCurrent())root.innerHTML='<div class="builder-loading">데이터를 불러오지 못했어요. 새로고침해 주세요.</div>';return;}
+ try{catalog=await loadNikkeCatalog();}catch{if(isCurrent())root.innerHTML='<div class="builder-loading">데이터를 불러오지 못했어요. 새로고침해 주세요.</div>';return;}
  if(!isCurrent())return;
  const byId=new Map(catalog.map(n=>[n.id,n]));
  let selectedNikke:string|null=null;
@@ -44,7 +40,6 @@ export async function mountBuilder(root: HTMLElement, mode: Mode, isCurrent:()=>
  }
 
  function assign(id:string,position:[number,number]=target){update(()=>{placeDeckNikke(deck,id,position);target=position;selectedNikke=null;});toast(byId.get(id)!.name+' 배치 완료');}
- const img=(n:Nikke)=>`<img src="/${esc(n.imageUrl)}" alt="" loading="lazy" decoding="async" draggable="false"/>`;
  root.innerHTML=`<section class="builder-page"><div class="builder-breadcrumb"><a href="#">커맨드 센터</a><span>/</span>덱 빌더</div><div class="builder-heading"><div><div class="eyebrow muted">SQUAD CONFIGURATION</div><h1>레이드 덱 빌더<span>BUILD YOUR NEXT MOVE</span></h1><p>니케를 선택한 다음, 배치할 빈칸을 누르세요.</p></div><div class="builder-tabs" aria-label="레이드 유형"><a href="#/builder/solo" class="${mode==='solo'?'selected':''}">솔로 레이드 <span>05</span></a><a href="#/builder/union" class="${mode==='union'?'selected':''}">유니온 레이드 <span>03</span></a></div></div><div class="builder-toolbar"><div class="weakness-control">${mode==='solo'?`<label>보스 약점</label><details class="union-element-picker boss-weakness-picker"><summary aria-label="보스 약점 선택"><img id="boss-weakness-icon" src="/assets/icons/elements/icon-elements-${deck.weakness}.webp" alt=""/><span id="boss-weakness-name">${elements[deck.weakness]}</span><i aria-hidden="true">⌄</i></summary><div class="union-element-options" role="group" aria-label="보스 약점 속성">${Object.entries(elements).map(([code,label])=>`<button type="button" data-boss-weakness="${code}" aria-pressed="${deck.weakness===code}"><img src="/assets/icons/elements/icon-elements-${code}.webp" alt=""/>${label}</button>`).join('')}</div></details><select id="raid-boss" aria-label="레이드 보스 선택"></select><div id="boss-keywords" class="boss-keywords" aria-label="보스 공략 키워드"></div>`:'<span class="muted-copy">스쿼드별 공략 속성을 설정하세요.</span>'}</div><div class="toolbar-actions"><button data-action="undo" aria-label="실행 취소">↶ <span>실행 취소</span></button><button data-action="redo" aria-label="다시 실행">↷</button><button data-action="capture">▣ 캡처 모드</button><button data-action="library-save">덱 공유</button><button data-action="copy">⧉ 코드 복사</button><a class="toolbar-measure" target="_blank" rel="noopener noreferrer" aria-label="DILDORO 측정 (새 탭)">DILDORO 측정 ↗</a><button data-action="import">↓ 코드 가져오기</button><button data-action="reset" class="danger-text">전체 비우기</button></div></div><div id="builder-status" class="builder-status" role="status" aria-live="polite">${storageWarning||'브라우저에 자동 저장됩니다. 계정 동기화 없이 전체 니케로 편성할 수 있어요.'}</div><div class="mobile-builder-nav"><button data-action="open-nikke-sheet" aria-haspopup="dialog" aria-controls="builder-nikke-sheet"><span class="builder-sheet-grip" aria-hidden="true"></span><span>니케 목록 열기</span><small id="mobile-target"></small></button></div><div class="builder-layout"><section class="squad-panel" aria-label="스쿼드 편성"><div class="panel-caption"><span>스쿼드 목록</span><span id="deck-count"></span></div><div id="squads"></div><div id="candidate-workspace"></div><div class="save-indicator" id="save-indicator"></div></section>${catalogPanel(catalog.length)}</div></section><dialog id="deck-modal"><div class="dialog-head"><span class="eyebrow">덱 빌더</span><button data-action="close-dialog" class="close" aria-label="닫기">×</button></div><div id="deck-dialog-content"></div></dialog>`;
  mountCatalogControls(root);
  const closeGrowthTooltip=mountGrowthTooltip(root,byId);
@@ -115,7 +110,7 @@ export async function mountBuilder(root: HTMLElement, mode: Mode, isCurrent:()=>
   };
   const list=catalog.filter(n=>matchesNikke(n,query,filters)&&(!hidePlaced||!used.has(n.id))).sort(compare);
   root.querySelector('#catalog-count')!.textContent=`${list.length}명 표시`;
-  root.querySelector('#nikke-grid')!.innerHTML=list.length?list.map(n=>`<article class="nikke-tile ${used.has(n.id)?'placed':''} ${selectedNikke===n.id?'selected-nikke':''}" data-growth-nikke="${esc(n.id)}"><button class="nikke-add" draggable="false" data-add="${esc(n.id)}" aria-pressed="${selectedNikke===n.id}" ${used.has(n.id)?'disabled':''} aria-label="${esc(n.name)} 선택"><div class="nikke-portrait">${img(n)}${badges(n)}<span class="original-name">${esc(n.name)}</span>${used.has(n.id)?`<span class="placed-label"><span aria-hidden="true">▣</span>${deck.candidates.includes(n.id)?'후보 덱':esc(deck.names[deck.squads.findIndex(r=>r.includes(n.id))])}</span>`:''}${n.isTemporary?'<span class="temporary-label">임시</span>':''}</div><strong>${esc(n.name)}</strong><span class="nikke-meta">${n.weaponType} <span>·</span> ${n.coolTime}초</span></button></article>`).join(''):'<div class="no-nikkes">검색 조건에 맞는 니케가 없어요.<button data-action="clear-filters">검색과 필터 초기화</button></div>';
+  root.querySelector('#nikke-grid')!.innerHTML=list.length?list.map(n=>catalogTile(n,selectedNikke===n.id,used.has(n.id)?(deck.candidates.includes(n.id)?'후보 덱':deck.names[deck.squads.findIndex(r=>r.includes(n.id))]):undefined)).join(''):'<div class="no-nikkes">검색 조건에 맞는 니케가 없어요.<button data-action="clear-filters">검색과 필터 초기화</button></div>';
   root.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach(b=>{const on=filters[b.dataset.filter!].has(b.dataset.value!);b.classList.toggle('selected',on);b.setAttribute('aria-pressed',String(on));});
   const count=Object.values(filters).reduce((sum,set)=>sum+set.size,0);root.querySelector('#filter-count')!.textContent=count?`${count}개 적용`:'';
  }

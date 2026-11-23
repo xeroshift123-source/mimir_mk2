@@ -1,5 +1,7 @@
 'use strict';
-const {saveDisplay,publicShowcase}=require('./badge-display');
+const {saveDisplay,saveRepresentative,publicShowcase}=require('./badge-display');
+const {saveWorldcupBadge}=require('./worldcup-badge');
+const {unionMembers,unionSettings}=require('./union-members');
 const {POLICY_HASH,TARGETS}=require('./nikkeScoreAdapter');
 const {ELEMENTS,elementDamageTotals}=require('./nikkeScoreElements');
 const DAY_MS=86400000;
@@ -20,6 +22,24 @@ function createHandler({db,verifyIdToken}){return async(req,res)=>{
  if(req.path==='/badges/showcase'){try{return res.status(200).json({success:true,...await publicShowcase(db,req.body?.uid)});}catch(error){return res.status(error.status||500).json({success:false,error:error.status?error.message:'전시 뱃지를 불러오지 못했어요.'});}}
  let uid;try{const h=req.headers.authorization||'';if(h.startsWith('Bearer '))uid=(await verifyIdToken(h.slice(7))).uid;}catch(error){return res.status(401).json({success:false,error:'인증 확인 실패: '+(error.code||'unknown')});}
  if(!uid)return res.status(401).json({success:false,error:'로그인이 필요합니다.'});
+ if(req.path==='/union/members'||req.path==='/union/settings'){
+  try{
+   const {openId,settings}=req.body??{};
+   const data=req.path==='/union/settings'
+    ?await unionSettings(db,uid,openId,settings)
+    :await unionMembers(db,uid,openId,comparison);
+   return res.status(200).json({success:true,data});
+  }
+  catch(error){return res.status(error.status||500).json({success:false,error:error.status?error.message:'유니온 목록을 불러오지 못했어요.'});}
+ }
+ if(req.path==='/badges/worldcup'){
+  try{return res.status(200).json({success:true,badgeId:await saveWorldcupBadge(db,uid,req.body)});}
+  catch(error){return res.status(error.status||500).json({success:false,error:error.status?error.message:'월드컵 뱃지를 저장하지 못했어요.'});}
+ }
+ if(req.path==='/badges/representative'){
+  try{return res.status(200).json({success:true,representativeBadgeId:await saveRepresentative(db,uid,req.body?.badgeId)});}
+  catch(error){return res.status(error.status||500).json({success:false,error:error.status?error.message:'대표 뱃지를 저장하지 못했어요.'});}
+ }
  if(req.path==='/badges/display'){try{return res.status(200).json({success:true,displayedBadgeIds:await saveDisplay(db,uid,req.body?.badgeIds)});}catch(error){return res.status(error.status||500).json({success:false,error:error.status?error.message:'전시 뱃지를 저장하지 못했어요.'});}}
  if(req.path==='/decks/votes'){const ids=req.body?.deckIds;if(!Array.isArray(ids)||ids.length>20||ids.some(id=>typeof id!=='string'||!id||id.includes('/')))return res.status(400).json({success:false,error:'덱 목록을 확인해 주세요.'});try{const snapshots=ids.length?await db.getAll(...ids.map(id=>db.collection('shared_decks').doc(id).collection('votes').doc(uid))):[];return res.status(200).json({success:true,votes:Object.fromEntries(ids.map((id,i)=>[id,[-1,1].includes(snapshots[i].data()?.value)?snapshots[i].data().value:0]))});}catch{return res.status(500).json({success:false,error:'추천 상태를 불러오지 못했어요.'});}}
  const openId=req.body?.openId;if(typeof openId!=='string'||!openId||openId.length>256||openId.includes('/'))return res.status(400).json({success:false,error:'지휘관을 확인해 주세요.'});

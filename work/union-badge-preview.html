@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>연동 지휘관 미미르 스코어 예시 — MIMIR</title>
+<main id="union-root">
+ <div class="union-content">
+  <section class="union-panel">
+   <h2>연동 지휘관</h2>
+   <p>미미르 스코어 표시 예시 · 가상 지휘관과 점수</p>
+   <div class="union-members">
+    <details open>
+     <summary><span class="union-member-identity"><span class="union-member-avatar" data-badge="counters"><span>라</span></span>라피대장</span></summary>
+     <div class="union-member-scores"></div>
+    </details>
+    <div class="union-member-private"><span class="union-member-identity"><span class="union-member-avatar" data-badge="fashionista"><span>방</span></span>방주지휘관</span></div>
+    <div class="union-member-private"><span class="union-member-identity"><span class="union-member-avatar"><span>신</span></span>신입지휘관</span></div>
+   </div>
+  </section>
+ </div>
+</main>
+<script type="module">
+ import '/src/style.css';
+ import '/src/palette.css';
+ import '/src/union-page.css';
+ import {showRepresentativeBadge} from '/src/representative-badge.ts';
+ import {memberScoreGraphs} from '/src/union-page.ts';
+ document.querySelector('.union-member-scores').innerHTML=memberScoreGraphs(
+  {fire:162.4,water:138.1,wind:104.6,electric:91,iron:88.2},
+  {fire:7.4,water:19.8,wind:37.2,electric:64,iron:81.5}
+ );
+ for (const avatar of document.querySelectorAll('[data-badge]')) {
+  void showRepresentativeBadge(avatar, avatar.dataset.badge);
+ }
+</script>
+</html>

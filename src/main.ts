@@ -23,30 +23,30 @@ const icon = (name: string) => {
 };
 
 document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
- <header class="header"><a class="brand" href="#" aria-label="MIMIR 홈"><img class="brand-logo" src="/assets/mimir-logo.png" alt="" width="38" height="34"/><strong>MIMIR</strong></a><nav aria-label="주 메뉴"><a href="#" class="active">커맨드 센터</a><button data-builder>덱 빌더</button><button data-library>덱 라이브러리</button><button data-profile>내 니케</button><button data-account-page>내 정보</button><button data-entertainment>엔터테인먼트!</button></nav><div class="header-actions"><button class="theme-toggle" type="button" data-theme-toggle></button><button class="login" type="button" data-account-open data-auth-pending disabled></button></div></header>
+ <header class="header"><a class="brand" href="#" aria-label="MIMIR 홈"><img class="brand-logo" src="/assets/mimir-logo.png" alt="" width="38" height="34"/><strong>MIMIR</strong></a><nav aria-label="주 메뉴"><a href="#" class="active">커맨드 센터</a><button data-builder>덱 빌더</button><button data-library>덱 라이브러리</button><button data-profile>내 니케</button><button data-account-page>내 정보</button><a href="#/union" data-union>유니온</a><button data-entertainment>엔터테인먼트!</button></nav><div class="header-actions"><button class="theme-toggle" type="button" data-theme-toggle></button><button class="login" type="button" data-account-open data-auth-pending disabled></button></div></header>
  <main><section class="hero"><div class="hero-copy"><h1>니케 덱 빌딩 도우미<br><em>MIMIR!</em></h1><p>흩어진 전투 정보를 하나로.<br>나의 니케를 이해하고, 더 나은 스쿼드를 완성하세요.</p><div class="hero-actions"><button class="primary" data-builder>덱 구성 시작하기 ${icon('arrow')}</button><button class="text-button" data-profile>내 니케 정보</button>
  <a class="text-button" href="https://dildoro.com" target="_blank" rel="noopener noreferrer">딜도로 바로가기 <span aria-hidden="true">↗</span></a>
  <a class="text-button" href="https://soloraidhistory.vercel.app/" target="_blank" rel="noopener noreferrer">솔레 금서고 바로가기 <span aria-hidden="true">↗</span></a>
  </div><section id="home-account-summary" aria-label="연동 지휘관 정보" hidden></section></div><div class="hero-art" aria-label="라피 레드 후드 캐릭터 아트"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="cross c1">+</div><div class="cross c2">+</div><span class="art-word">MIMIR</span><img src="/images/rapi_red_hood.webp" alt="라피 : 레드 후드" class="rapi"/><div class="art-label"><span class="tiny">FEATURED NIKKE / 001</span><strong>라피 : 레드 후드</strong><span>RAPI : RED HOOD <b>SSR</b></span></div><span class="art-coordinate">TACTICAL ARCHIVE — MIMIR</span></div></section>
  <section class="sync-strip"><div class="strip-icon">${icon('sync')}</div><div><h2>당신의 니케로 시작하세요.</h2><p>BLABLALINK 전투 정보를 연결하면, 내 육성에 맞춰 덱을 준비할 수 있어요.</p></div><button data-sync>전투 정보 동기화 ${arrow}</button></section>
- <section id="tools" class="tools"><div class="section-heading"><div><h2>미미르 도구</h2></div></div><div class="tool-grid"><button class="tool-card" data-builder><div class="card-top"><span class="tool-icon">${icon('grid')}</span><span class="card-no">01</span></div><h3>레이드 덱 빌더</h3><p>솔로·유니온 레이드 스쿼드를 편성하세요.</p><div class="mini-squad"><img src="/images/rapi_red_hood.webp" alt=""/><img src="/images/cinderella.webp" alt=""/><span>+</span><span>+</span><span>+</span></div></button><button class="tool-card" data-library><div class="card-top"><span class="tool-icon">${icon('layers')}</span><span class="card-no">02</span></div><h3>덱 라이브러리</h3><p>다른 지휘관의 덱을 찾아보고 공유하세요.</p></button><button class="tool-card" data-profile><div class="card-top"><span class="tool-icon">${icon('chart')}</span><span class="card-no">03</span></div><h3>내 니케 · 육성 분석</h3><p>니케 육성과 장비, 미미르 스코어를 확인하세요.</p></button><button class="tool-card" data-feature="계산기 · 시뮬레이터"><div class="card-top"><span class="tool-icon">${icon('calc')}</span><span class="card-no">04</span></div><h3>계산기 · 시뮬레이터</h3><p>버프와 오버로드 옵션을 비교해 보세요.</p></button></div></section>
+ <section id="tools" class="tools"><div class="section-heading"><div><h2>미미르 도구</h2></div></div><div class="tool-grid"><button class="tool-card" data-builder><div class="card-top"><span class="tool-icon">${icon('grid')}</span><span class="card-no">01</span></div><h3>레이드 덱 빌더</h3><p>솔로·유니온 레이드 스쿼드를 편성하세요.</p><div class="mini-squad"><img src="/images/rapi_red_hood.webp" alt=""/><img src="/images/cinderella.webp" alt=""/><span>+</span><span>+</span><span>+</span></div></button><button class="tool-card" data-library><div class="card-top"><span class="tool-icon">${icon('layers')}</span><span class="card-no">02</span></div><h3>덱 라이브러리</h3><p>다른 지휘관의 덱을 찾아보고 공유하세요.</p></button><button class="tool-card" data-profile><div class="card-top"><span class="tool-icon">${icon('chart')}</span><span class="card-no">03</span></div><h3>내 니케 · 육성 분석</h3><p>니케 육성과 장비, 미미르 스코어를 확인하세요.</p></button><button class="tool-card" data-calculators><div class="card-top"><span class="tool-icon">${icon('calc')}</span><span class="card-no">04</span></div><h3>계산기 · 시뮬레이터</h3><p>리버렐리오와 미란다의 스쿼드를 편성하세요.</p></button></div></section>
  </main>
- <footer class="site-footer"><div class="footer-top"><a class="brand" href="#" aria-label="MIMIR 홈"><img class="brand-logo" src="/assets/mimir-logo.png" alt="" width="32" height="28"/><strong>MIMIR</strong></a><p>승리의 여신: 니케 비공식 팬 서비스</p><span class="prototype"></span></div><nav class="footer-links" aria-label="서비스 안내"><a href="#/privacy">개인정보처리방침</a><a href="#/terms">이용약관</a><a href="#/contact">문의 및 제보</a></nav><p class="footer-disclaimer">개인이 비영리 목적으로 운영하는 팬 서비스입니다. 게임 관련 자산의 권리는 시프트업·Level Infinite 및 각 권리자에게 있으며, 공식 제휴를 의미하지 않습니다.</p><span class="footer-copyright">© 2026 MIMIR</span></footer>
- <dialog id="modal"><div class="dialog-head"><span class="eyebrow">MIMIR</span><button class="close" aria-label="닫기">×</button></div><div id="modal-content"></div></dialog>`;
+ <footer class="site-footer"><div class="footer-top"><a class="brand" href="#" aria-label="MIMIR 홈"><img class="brand-logo" src="/assets/mimir-logo.png" alt="" width="32" height="28"/><strong>MIMIR</strong></a><p>승리의 여신: 니케 비공식 팬 서비스</p><span class="prototype"></span></div><nav class="footer-links" aria-label="서비스 안내"><a href="#/privacy">개인정보처리방침</a><a href="#/terms">이용약관</a><a href="#/contact">문의 및 제보</a></nav><p class="footer-disclaimer">개인이 비영리 목적으로 운영하는 팬 서비스입니다. 게임 관련 자산의 권리는 시프트업·Level Infinite 및 각 권리자에게 있으며, 공식 제휴를 의미하지 않습니다.</p><span class="footer-copyright">© 2026 MIMIR</span></footer>`;
 
 mountThemeToggle();
 document.querySelectorAll('[data-entertainment]').forEach(button=>button.addEventListener('click',()=>{location.hash='/entertainment';}));
 document.querySelectorAll('[data-library]').forEach(b=>b.addEventListener('click',()=>{location.hash='/library';}));
 
-const modal = document.querySelector<HTMLDialogElement>('#modal')!;
-const content = document.querySelector<HTMLDivElement>('#modal-content')!;
-function show(html: string,raidPicker=false) { modal.classList.toggle('raid-picker',raidPicker);modal.querySelector('.eyebrow')!.textContent=raidPicker?'덱 빌더':'MIMIR';content.innerHTML = html; modal.showModal(); }
-document.querySelector('.close')!.addEventListener('click', () => modal.close());
-modal.addEventListener('click', e => { if (e.target === modal) { const r=modal.getBoundingClientRect(); const m=e as MouseEvent; if(m.clientX<r.left||m.clientX>r.right||m.clientY<r.top||m.clientY>r.bottom) modal.close(); }});
-document.querySelectorAll<HTMLElement>('[data-feature]').forEach(button => button.addEventListener('click', () => show(`<h2>${button.dataset.feature}</h2><p>아직 준비 중인 기능이에요.</p><button class="primary" id="confirm">확인 ${icon('arrow')}</button>`)));
-content.addEventListener('click', e => { if ((e.target as HTMLElement).closest('#confirm')) modal.close(); });
+document.querySelector('[data-calculators]')?.addEventListener('click',()=>{location.hash='/calculators';});
 document.querySelectorAll('[data-sync],[data-account-open]').forEach(button=>button.addEventListener('click',()=>showAccountDialog()));
 document.addEventListener('mimir-sync',()=>showAccountDialog());
+function updateHeaderBadge(){
+ const avatar=document.querySelector<HTMLElement>('.header-avatar');
+ if(avatar)void import('./commander-journey').then(({loadRepresentativeBadge})=>{
+  if(avatar.isConnected)return loadRepresentativeBadge(avatar);
+ }).catch(()=>{});
+}
+document.addEventListener('mimir-badges-changed',updateHeaderBadge);
 function updateAccountHeader(){
  document.querySelector('#dev-account-notice')?.remove();
  if(accountSession.user&&isTestAccount()){const note=document.createElement('div');note.id='dev-account-notice';note.className='dev-account-notice';note.textContent='더미 계정 테스트 중 · 실제 로그인 및 계정 데이터가 아닙니다.';document.querySelector('.header')!.after(note);}
@@ -107,13 +107,14 @@ function updateHomeAccount(){
 }
 function updateAccount(){
  updateAccountHeader();
+ updateHeaderBadge();
  updateHomeAccount();
  if(!usesFirebase&&accountSession.accounts.length&&!accountProfile)void ensureAccountProfile().then(updateHomeAccount);
 }
 document.addEventListener('mimir-account-auth-changed',()=>{homeRefreshError='';updateAccountHeader();});
 document.addEventListener('mimir-account-profile-changed',updateHomeAccount);
 void accountReady.then(updateAccount);
-document.addEventListener('mimir-account-changed',()=>{updateAccount();if(location.hash==='#/my-nikke'||location.hash==='#/account'||location.hash==='#/entertainment')void route();});
+document.addEventListener('mimir-account-changed',()=>{updateAccount();if(location.hash==='#/my-nikke'||location.hash==='#/account'||location.hash==='#/union'||location.hash==='#/entertainment')void route();});
 document.querySelector('[data-account-page]')?.addEventListener('click',()=>{location.hash='/account';});
 document.querySelectorAll('[data-profile]').forEach(button=>button.addEventListener('click',()=>{location.hash='/my-nikke';}));
 document.querySelectorAll('[data-builder]').forEach(button=>button.addEventListener('click',()=>{location.hash=builderEntry();}));
@@ -138,33 +139,47 @@ async function route(){
  const library=/^#\/library(?:\?.*)?$/.test(location.hash);
  const profile=location.hash==='#/my-nikke';
  const accountPage=location.hash==='#/account';
+ const union=location.hash==='#/union';
+ const calculators=location.hash==='#/calculators';
  const tierMaker=location.hash==='#/tier-maker';
  const entertainment=location.hash==='#/entertainment'||tierMaker;
  const legal=location.hash.match(/^#\/(privacy|terms|contact)$/)?.[1];
  document.querySelector('#account-root')?.remove();
+ document.querySelector('#union-root')?.remove();
  document.querySelector('#legal-root')?.remove();
  document.querySelector('#my-nikke-root')?.remove();
  document.querySelector('#builder-root')?.remove();
+ document.querySelector('#calculators-root')?.remove();
  document.querySelector('#library-root')?.remove();
  document.querySelector('#entertainment-root')?.remove();
  document.querySelector('#tier-maker-root')?.remove();
- homeMain.hidden=!!match||library||profile||!!legal||accountPage||entertainment;
+ homeMain.hidden=!!match||library||profile||!!legal||accountPage||union||calculators||entertainment;
  const homeLink=document.querySelector<HTMLAnchorElement>('.header nav a')!;
- homeLink.classList.toggle('active',!match&&!library&&!profile&&!legal&&!accountPage&&!entertainment);
+ homeLink.classList.toggle('active',!match&&!library&&!profile&&!legal&&!accountPage&&!union&&!calculators&&!entertainment);
  document.querySelector('.header nav [data-builder]')?.classList.toggle('active-builder',!!match);
  document.querySelector('.header nav [data-profile]')?.classList.toggle('active-profile',profile);
  document.querySelector('.header nav [data-account-page]')?.classList.toggle('active-profile',accountPage);
  document.querySelector('.header nav [data-account-page]')?.setAttribute('aria-current',accountPage?'page':'false');
- document.querySelectorAll<HTMLElement>('.header nav a,.header nav button').forEach(item=>{const active=item.hasAttribute('data-entertainment')?entertainment:item.hasAttribute('data-library')?library:item.hasAttribute('data-account-page')?accountPage:item.hasAttribute('data-profile')?profile:item.hasAttribute('data-builder')?!!match:item.tagName==='A'?!match&&!library&&!profile&&!legal&&!accountPage&&!entertainment:false;item.classList.toggle('nav-current',active);if(active)item.setAttribute('aria-current','page');else item.removeAttribute('aria-current');});
+ document.querySelectorAll<HTMLElement>('.header nav a,.header nav button').forEach(item=>{const active=item.hasAttribute('data-union')?union:item.hasAttribute('data-entertainment')?entertainment:item.hasAttribute('data-library')?library:item.hasAttribute('data-account-page')?accountPage:item.hasAttribute('data-profile')?profile:item.hasAttribute('data-builder')?!!match:item.tagName==='A'?!match&&!library&&!profile&&!legal&&!accountPage&&!union&&!calculators&&!entertainment:false;item.classList.toggle('nav-current',active);if(active)item.setAttribute('aria-current','page');else item.removeAttribute('aria-current');});
  if(tierMaker){
   const root=document.createElement('main');root.id='tier-maker-root';root.innerHTML=loadingMarkup('화면을 불러오는 중…');homeMain.after(root);document.title='티어 메이커 — MIMIR';
   const {mountTierMaker}=await import('./tier-maker');if(version===routeVersion)await mountTierMaker(root,()=>version===routeVersion);
  }else if(entertainment){
   const root=document.createElement('main');root.id='entertainment-root';root.innerHTML=loadingMarkup('화면을 불러오는 중…');homeMain.after(root);document.title='엔터테인먼트! — MIMIR';
   const {mountEntertainment}=await import('./entertainment');if(version===routeVersion)await mountEntertainment(root,()=>version===routeVersion);
+ }else if(calculators){
+  const root=document.createElement('main');root.id='calculators-root';root.innerHTML=loadingMarkup('화면을 불러오는 중…');homeMain.after(root);
+  document.title='계산기 · 시뮬레이터 — MIMIR';
+  const {mountCalculators}=await import('./calculators');
+  if(version===routeVersion)await mountCalculators(root,()=>version===routeVersion);
  }else if(library){
   const root=document.createElement('main');root.id='library-root';root.innerHTML=loadingMarkup('화면을 불러오는 중…');homeMain.after(root);document.title='덱 라이브러리 — MIMIR';
   const {mountDeckLibrary}=await import('./deck-library');if(version===routeVersion)await mountDeckLibrary(root,()=>version===routeVersion);
+ }else if(union){
+  const root=document.createElement('main');root.id='union-root';root.innerHTML=loadingMarkup('유니온을 불러오는 중…');homeMain.after(root);
+  document.title='유니온 — MIMIR';
+  const {mountUnionPage}=await import('./union-page');
+  if(version===routeVersion)await mountUnionPage(root,()=>version===routeVersion);
  }else if(accountPage){
   const root=document.createElement('main');root.id='account-root';root.innerHTML=loadingMarkup('화면을 불러오는 중…');homeMain.after(root);
   await accountReady;if(version!==routeVersion)return;
@@ -187,7 +202,7 @@ async function route(){
   if(raid&&!raidId)history.replaceState(null,'',`#/builder/${raid.type}?raid=${encodeURIComponent(raid.id)}`);
   if(version===routeVersion)await mountBuilder(root,match[1] as 'solo'|'union',()=>version===routeVersion,raid);
  }else{document.title='MIMIR — 니케 덱 빌딩 도우미';}
- if(match||library||profile||accountPage||entertainment||legal||!location.hash)window.scrollTo(0,0);
+ if(match||library||profile||accountPage||union||calculators||entertainment||legal||!location.hash)window.scrollTo(0,0);
 }
 window.addEventListener('hashchange',()=>void route());
 void route();

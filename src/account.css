@@ -57,3 +57,7 @@
 :root .account-dialog .linked-commander-row:has(.linked-commander-unlink)>.linked-commander-card{padding-inline-end:108px}
 .account-dialog .linked-commander-unlink{position:absolute;inset-inline-end:12px;top:50%;transform:translateY(-50%);padding:9px 10px;border-radius:8px;background:transparent;color:inherit;font-size:14px;font-weight:700;white-space:nowrap}
 .account-dialog .linked-commander-unlink:hover:not(:disabled){background:#ff922e19}
+
+.account-profile-photo.has-representative-badge > :not(.representative-badge-image) { visibility:hidden; }
+.account-profile-photo.has-representative-badge { background:var(--surface-raised); }
+.account-profile-photo > .representative-badge-image { object-fit:contain; }

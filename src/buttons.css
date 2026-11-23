@@ -18,6 +18,9 @@
 :root .header-actions .login[data-signed-in=true]{width:40px;height:40px;padding:2px;border-radius:50%}
 .header-avatar{display:grid;place-items:center;width:36px;height:36px;padding:2px;border-radius:50%;background:linear-gradient(135deg,#fff,#ffab40);box-sizing:border-box}
 .header-avatar>span{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#ff9800;color:#fff;font-size:12px;font-weight:800;line-height:1}
+.header-avatar.has-representative-badge{background:var(--surface-raised);padding:0}
+.header-avatar.has-representative-badge>span{display:none}
+.header-avatar>.representative-badge-image{width:36px;height:36px;object-fit:contain;border-radius:50%}
 .header-actions .login svg{width:16px;height:16px}
 :root .header-actions .login>span:not(.header-avatar){font-size:13px;color:inherit}
 :root .header-actions .login .header-avatar>span{color:#fff;font-size:12px;font-weight:800}
