@@ -1,9 +1,8 @@
-#union-root { padding-top: var(--page-top, 32px); padding-bottom: 48px; min-height: 65vh; }
-.union-content { display: grid; gap: 16px; max-width: 920px; }
+.union-content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .union-content > a { color: var(--accent-text); width: fit-content; }
 .union-content > button { justify-self: start; }
 .union-summary, .union-panel, .union-settings { background: var(--surface); color: var(--text); border-radius: 10px; padding: 20px; }
-.union-summary { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+.union-summary { margin: 0; max-width: none; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
 .union-summary h2, .union-panel h2, .union-settings h2 { margin: 0 0 6px; font-size: 20px; overflow-wrap: anywhere; }
 .union-summary p, .union-panel > p, .union-settings p { color: var(--text-secondary); font-size: 14px; margin: 0; }
 .union-count { display: grid; gap: 4px; color: var(--text-secondary); font-size: 13px; }
