@@ -1,5 +1,6 @@
 'use strict';
 const {saveDisplay,saveRepresentative,publicShowcase}=require('./badge-display');
+const {evaluateAchievements}=require('./achievement-badges');
 const {saveWorldcupBadge}=require('./worldcup-badge');
 const {unionMembers,unionSettings}=require('./union-members');
 const {POLICY_HASH,TARGETS}=require('./nikkeScoreAdapter');
@@ -31,6 +32,10 @@ function createHandler({db,verifyIdToken}){return async(req,res)=>{
    return res.status(200).json({success:true,data});
   }
   catch(error){return res.status(error.status||500).json({success:false,error:error.status?error.message:'유니온 목록을 불러오지 못했어요.'});}
+ }
+ if(req.path==='/badges/evaluate'){
+  try{await evaluateAchievements(db,uid,comparison);return res.status(200).json({success:true});}
+  catch(error){console.error('Achievement evaluation failed:',error.code||'internal');return res.status(500).json({success:false,error:'업적 뱃지를 갱신하지 못했어요.'});}
  }
  if(req.path==='/badges/worldcup'){
   try{return res.status(200).json({success:true,badgeId:await saveWorldcupBadge(db,uid,req.body)});}

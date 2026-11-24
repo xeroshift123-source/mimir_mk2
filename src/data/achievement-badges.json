@@ -61,35 +61,35 @@
   {
     "id": "first_class_fire",
     "name": "불주먹",
-    "condition": "작열 속성 우월코드 합산 상위 4% 이내 달성",
+    "condition": "작열 속성 미미르 스코어가 전체 미미르 유효 계정 대비 상위 5% 이내",
     "comment": "취소해라...!",
     "image": "/assets/images/badge/fire_ace.png"
   },
   {
     "id": "first_class_water",
     "name": "수둔",
-    "condition": "수냉 속성 우월코드 합산 상위 4% 이내 달성",
+    "condition": "수냉 속성 미미르 스코어가 전체 미미르 유효 계정 대비 상위 5% 이내",
     "comment": "물이 없는 곳에서 이 정도의...!",
     "image": "/assets/images/badge/water_kisame.png"
   },
   {
     "id": "first_class_wind",
     "name": "열려라!",
-    "condition": "풍압 속성 우월코드 합산 상위 4% 이내 달성",
+    "condition": "풍압 속성 미미르 스코어가 전체 미미르 유효 계정 대비 상위 5% 이내",
     "comment": "독에는 취약합니다.",
     "image": "/assets/images/badge/wind_miroku.png"
   },
   {
     "id": "first_class_electric",
     "name": "백만볼트",
-    "condition": "전격 속성 우월코드 합산 상위 4% 이내 달성",
+    "condition": "전격 속성 미미르 스코어가 전체 미미르 유효 계정 대비 상위 5% 이내",
     "comment": "도로도로!",
     "image": "/assets/images/badge/electric_pikachu.png"
   },
   {
     "id": "first_class_iron",
     "name": "철인",
-    "condition": "철갑 속성 우월코드 합산 상위 4% 이내 달성",
+    "condition": "철갑 속성 미미르 스코어가 전체 미미르 유효 계정 대비 상위 5% 이내",
     "comment": "I am....",
     "image": "/assets/images/badge/iron_ironman.png"
   },

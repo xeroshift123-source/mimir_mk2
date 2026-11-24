@@ -40,8 +40,7 @@ async function callFunction(name:string,body:unknown={},authenticated=true):Prom
 async function refreshAchievements(uid:string){
  if(auth.currentUser?.uid!==uid)return;
  try{
-  await callFunction('evaluateAchievementBadges');
-  // The legacy evaluator returns at most four displayed badges. Reload the saved web state instead.
+  await callFunction('getMimirScoreComparisons/badges/evaluate');
   if(auth.currentUser?.uid===uid)document.dispatchEvent(new CustomEvent('mimir-badges-changed'));
  }catch(error){console.warn('업적 뱃지 갱신:',(error as Error).message);}
 }
