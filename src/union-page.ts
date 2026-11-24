@@ -154,7 +154,6 @@ function renderRoster(content:HTMLElement,data:Extract<Roster,{status:'ready'}>)
    continue;
   }
   const row=document.createElement('details');
-  row.open=window.matchMedia('(min-width: 760px)').matches;
   const summary=document.createElement('summary');
   summary.append(identity);
   const scores=document.createElement('div');

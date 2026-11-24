@@ -60,38 +60,38 @@
   },
   {
     "id": "first_class_fire",
-    "name": "화둔",
+    "name": "불주먹",
     "condition": "작열 속성 우월코드 합산 상위 4% 이내 달성",
-    "comment": "작열 속성 1등급 지휘관입니다.",
-    "image": "/assets/icons/elements/icon-elements-Fire.webp"
+    "comment": "취소해라...!",
+    "image": "/assets/images/badge/fire_ace.png"
   },
   {
     "id": "first_class_water",
     "name": "수둔",
     "condition": "수냉 속성 우월코드 합산 상위 4% 이내 달성",
-    "comment": "수냉 속성 1등급 지휘관입니다.",
-    "image": "/assets/icons/elements/icon-elements-Water.webp"
+    "comment": "물이 없는 곳에서 이 정도의...!",
+    "image": "/assets/images/badge/water_kisame.png"
   },
   {
     "id": "first_class_wind",
-    "name": "풍둔",
+    "name": "열려라!",
     "condition": "풍압 속성 우월코드 합산 상위 4% 이내 달성",
-    "comment": "풍압 속성 1등급 지휘관입니다.",
-    "image": "/assets/icons/elements/icon-elements-Wind.webp"
+    "comment": "독에는 취약합니다.",
+    "image": "/assets/images/badge/wind_miroku.png"
   },
   {
     "id": "first_class_electric",
-    "name": "뇌둔",
+    "name": "백만볼트",
     "condition": "전격 속성 우월코드 합산 상위 4% 이내 달성",
-    "comment": "전격 속성 1등급 지휘관입니다.",
-    "image": "/assets/icons/elements/icon-elements-Electric.webp"
+    "comment": "도로도로!",
+    "image": "/assets/images/badge/electric_pikachu.png"
   },
   {
     "id": "first_class_iron",
-    "name": "토둔",
+    "name": "철인",
     "condition": "철갑 속성 우월코드 합산 상위 4% 이내 달성",
-    "comment": "철갑 속성 1등급 지휘관입니다.",
-    "image": "/assets/icons/elements/icon-elements-Iron.webp"
+    "comment": "I am....",
+    "image": "/assets/images/badge/iron_ironman.png"
   },
   {
     "id": "shoes_20",

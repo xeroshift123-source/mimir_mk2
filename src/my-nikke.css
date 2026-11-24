@@ -173,6 +173,8 @@
 /* Match the score information control and align summary labels and values. */
 .commander-metrics>.commander-console{grid-template-rows:20px auto;align-content:start}
 .commander-metrics>div{grid-template-rows:20px auto;align-content:start}
+.commander-metrics>div:not(.commander-console){justify-self:start}
+.commander-metrics>div:not(.commander-console)>strong{text-align:right}
 .console-heading{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:400;color:var(--ui-color-98a38e,#98a38e);white-space:nowrap}
 :root .console-heading .console-details summary,:root .console-heading .console-details summary:hover,:root .console-heading .console-details summary:active{display:grid;place-items:center;width:20px;height:20px;padding:2px;border:0;border-radius:50%;background:none;color:var(--ui-color-839174,#839174);box-shadow:none;transform:none}
 .console-heading .console-details summary svg{width:16px;height:16px;color:inherit}
@@ -504,4 +506,5 @@
 
 .commander-avatar>.commander-avatar-default { position:static; font:inherit; color:inherit; letter-spacing:normal; }
 .commander-avatar.has-representative-badge>.commander-avatar-default { display:none; }
-.commander-avatar>img { width:100%; height:100%; border-radius:inherit; object-fit:contain; display:block; }
+.commander-avatar>img { position:absolute; inset:0; width:100%; height:100%; border-radius:inherit; object-fit:contain; display:block; }
+.commander-avatar>.representative-badge-portrait { object-fit:cover; object-position:center 15%; }

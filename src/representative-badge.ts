@@ -25,6 +25,7 @@ export async function showRepresentativeBadge(root:HTMLElement,id:string|null|un
   if(!badge||!active())return;
   const image=new Image();
   image.className='representative-badge-image';
+  if(id.startsWith('ultimate_'))image.classList.add('representative-badge-portrait');
   image.alt=badge.name;
   image.title=badge.name;
   image.onload=()=>{
