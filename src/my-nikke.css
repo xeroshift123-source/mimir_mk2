@@ -508,3 +508,35 @@
 .commander-avatar.has-representative-badge>.commander-avatar-default { display:none; }
 .commander-avatar>img { position:absolute; inset:0; width:100%; height:100%; border-radius:inherit; object-fit:contain; display:block; }
 .commander-avatar>.representative-badge-portrait { object-fit:cover; object-position:center 15%; }
+
+.coop-summary-row.element-score-row{grid-template-columns:minmax(150px,1.3fr) minmax(20px,3fr) auto auto}
+.coop-summary-row .score-row-label img{width:28px;height:32px;object-fit:cover;border-radius:3px}
+.coop-buffer-card{cursor:default;box-sizing:border-box}
+@media(max-width:550px){.coop-summary-row.element-score-row{grid-template-columns:minmax(0,1fr) auto auto}.coop-summary-row .element-score-track{grid-column:1/-1;grid-row:2}.coop-summary-row .score-row-label{white-space:normal}}
+
+.coop-card-grid{display:grid;grid-auto-rows:1fr;grid-template-columns:repeat(auto-fill,minmax(min(140px,100%),1fr));gap:10px}
+.coop-score-card{position:relative;display:flex;flex-direction:column;align-items:stretch;overflow:hidden;min-width:0;padding:0;text-align:left;background:#202329;color:white;border:2px solid var(--coop-element);border-radius:16px;cursor:pointer}
+.coop-score-card[data-element=Fire]{--coop-element:#df4944}.coop-score-card[data-element=Water]{--coop-element:#319edf}.coop-score-card[data-element=Iron]{--coop-element:#d59b35}.coop-score-card[data-element=Wind]{--coop-element:#49af68}.coop-score-card[data-element=Electric]{--coop-element:#a858c8}
+.coop-score-card:disabled{cursor:default}.coop-score-card:disabled .coop-portrait{filter:grayscale(.85)}
+.coop-score-card:focus-visible{outline:3px solid currentColor;outline-offset:2px;box-shadow:0 0 0 5px #333}
+.coop-portrait{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;object-position:center 40%;flex:none}
+.coop-affinity{position:absolute;top:7px;left:7px;width:23px;height:23px}
+.coop-card-info{padding:8px 10px 10px;display:flex;flex-direction:column;align-items:stretch;flex:1;gap:3px;color:white;background:#14171b}
+.coop-card-info b{min-block-size:2.7em;font-size:12px;line-height:1.35;word-break:keep-all}
+.coop-card-rank{margin-top:3px;font-size:clamp(21px,2vw,26px);font-weight:750;line-height:1.15;font-variant-numeric:tabular-nums}
+.coop-card-rank small{font-size:12px;font-weight:600}
+.coop-rank-track{width:100%;height:7px;margin:2px 0;background:#52565c;border-radius:4px;overflow:hidden}
+.coop-card-value{margin-block-start:auto}.coop-card-value,.coop-rank-pending{font-size:12px;line-height:1.4;color:#c6cbd1;font-variant-numeric:tabular-nums}
+.coop-rank-track i{display:block;height:100%;border-radius:inherit}
+.coop-score-card.coop-buffer-card{cursor:default}
+@media(max-width:500px){.coop-card-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
+
+.summary-score-heading{display:grid;grid-template-columns:minmax(0,1fr) 32px;align-items:center}
+.summary-score-heading .summary-score-help{display:grid;place-items:center;width:32px;height:32px;padding:0;background:transparent;border:0;color:inherit;cursor:pointer}
+.summary-score-help svg{width:16px;height:16px}
+
+.element-score-section + .my-layout{margin-block-start:clamp(16px,2vw,24px)}
+
+.coop-card-grid{column-gap:16px}
+.coop-buffer-start{position:relative;display:grid;min-width:0}
+.coop-buffer-start>span{position:absolute;right:100%;width:16px;top:50%;transform:translateY(-50%);text-align:center;font-size:15px;font-weight:700;opacity:.65}

@@ -73,3 +73,7 @@ firebase-functions/는 기존 함수를 덮어쓰지 않는 별도 mimir-compari
 ## 별도 테스트 웹 배포 완료
 
 2026-11-12 Netlify 새 사이트 https://mimir-mk2-test-20261112.netlify.app 에 배포했다. 사이트와 배포 ID는 netlify-test.json에 기록했다. 기존 사이트의 배포 ID는 작업 전후 동일함을 API로 검증했다. 새 테스트 호스트만 Firebase 로그인 허용 도메인에 추가했으며 기존 5개 도메인은 유지했다. HTTPS 홈 접속과 실제 공유 덱 조회를 확인했다. 새 호스트에서의 사용자 Google 로그인은 사용자가 다시 진행해야 하며 이 배포 검증에서 계정 인증을 완료한 것으로 간주하지 않는다. 테스트 사이트는 같은 Firebase를 쓰므로 저장 데이터가 격리된 샌드박스는 아니다.
+
+### 딜도로 계산기
+
+계산기 화면은 기존 Firebase 프로젝트의 별도 HTTPS 함수인 `calculateMimirTimeline`을 호출한다. 함수에는 Firebase Secret Manager의 `DILDORO_API_KEY`를 연결한다. 함수와 웹을 배포하기 전에 파트너 키가 유효한지 확인한다. 함수는 인증 사용자와 지휘관 연동을 확인한 뒤 편성 니케의 육성 정보만 딜도로에 전송한다. 현재 육성과 변경한 육성의 결과는 계산 버전이 일치할 때 함께 표시한다.

@@ -1,12 +1,28 @@
 import {loadingMarkup} from './loading';
 import type {Growth} from './profile-data';
 import {number} from './profile-data';
-import {level40Cp} from './profile-controls';
+import targets from '../firebase-functions/coop-targets.json';
+import {level40Attack,level40Cp} from './profile-controls';
 
 /** Same thresholds and labels as the original NikkeDriverLicense. */
 export function licenseClass(cp:number){return cp>=100000?'승리의 날개호 운용':cp>=90000?'어드마이어호 운용':cp>=80000?'AZX운용':cp>=70000?'1종 특수':cp>=60000?'1종 대형':cp>=50000?'1종 보통':cp>=40000?'1종 소형':'자전거 면허';}
 export function licenseScore(g:Pick<Growth,'score'>){return g.score!==null&&Number.isFinite(g.score)?g.score:null;}
-export async function captureLicense(g:Growth):Promise<Blob>{
+type Standing={topPercent?:number|null;rank?:number|null};
+function standingLabel(standing?:Standing){
+ const percent=standing?.topPercent,rank=standing?.rank;
+ if(typeof percent!=='number'||!Number.isFinite(percent)||percent<0||percent>100)return '';
+ return percent<=1&&typeof rank==='number'&&Number.isInteger(rank)&&rank>=1?rank+'위':'상위 '+number(percent,1)+'%';
+}
+function licenseMetric(g:Growth,coopScore?:number,standing?:Standing){
+ const code=g.nikke.blablaNameCode;
+ if(code&&[5169,5065,5130].includes(code)){
+  const attack=level40Attack(g);
+  return {placement:attack===null?'':standingLabel(standing),label:'버프력',value:attack===null?'정보 부족':number(attack)};
+ }
+ if(code&&Object.hasOwn(targets,code))return {placement:Number.isFinite(coopScore)?standingLabel(standing):'',label:'협전 스코어',value:typeof coopScore==='number'&&Number.isFinite(coopScore)?number(coopScore,2):'미채점'};
+ return null;
+}
+export async function captureLicense(g:Growth,coopScore?:number,standing?:Standing):Promise<Blob>{
  const cp=level40Cp(g);if(cp===null)throw Error('면허증 발급에는 4부위 오버로드와 육성 정보가 필요해요.');
  const load=async(src:string)=>{const img=new Image();img.src=src;await img.decode();return img;};
  const [portrait,stamp]=await Promise.all([load('/'+g.nikke.imageUrl),load('/assets/images/dorodojang.png')]);
@@ -48,10 +64,19 @@ export async function captureLicense(g:Growth):Promise<Blob>{
  ctx.fillStyle=special?accent:'#e8a4c2';ctx.fillRect(218,74,398,2);
  fit('이름 : '+g.nikke.name,218,140,398,21);
  text('40레벨 전투력 · 협투력',218,188,13,sub);text(number(cp),218,229,38,accent,900);
- const score=licenseScore(g);
- if(score!==null){
+ const metric=licenseMetric(g,coopScore,standing);
+ if(metric){
   ctx.beginPath();ctx.roundRect(416,168,200,72,10);ctx.fillStyle=special?'#ffffff0d':'#ffffff80';ctx.fill();
-  text('미미르 스코어',430,189,12,sub,500);text(number(score,2),430,225,29,special?accent:'#9c5223',900);
+  text(metric.label+(metric.placement?' · '+metric.value:''),430,189,12,sub,500);
+  const featured=metric.placement.endsWith('위');
+  text(metric.placement||metric.value,featured?436:430,225,29,special?accent:'#9c5223',900);
+  if(featured){
+   const width=ctx.measureText(metric.placement).width+12;
+   const prism=ctx.createLinearGradient(430,196,430+width,235);
+   ['#d4a5ff','#80ffea','#b185db','#ff9cee','#8a2be2'].forEach((color,i)=>prism.addColorStop(i/4,color));
+   ctx.save();ctx.strokeStyle=prism;ctx.lineWidth=2;
+   ctx.beginPath();ctx.roundRect(430,196,width,38,5);ctx.stroke();ctx.restore();
+  }
  }
  text('한계 돌파',218,263,13,sub);text('★'.repeat(g.grade)+'☆'.repeat(3-g.grade)+(g.core?'  +'+g.core:''),300,263,18,'#ffc400');
  text('스킬 레벨',218,292,13,sub);text(g.skills.join(' / '),300,292,18);
@@ -70,7 +95,7 @@ export async function captureLicense(g:Growth):Promise<Blob>{
  return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('PNG 생성에 실패했어요.')),'image/png'));
 }
 
-export async function showLicense(g:Growth,isCurrent:()=>boolean){
+export async function showLicense(g:Growth,isCurrent:()=>boolean,coopScore?:number,standing?:Standing){
  const dialog=document.createElement('dialog');dialog.className='nikke-license-dialog';
  dialog.setAttribute('aria-labelledby','nikke-license-title');
  dialog.innerHTML=`<div class="license-dialog-heading"><div><small>CO-OP / Lv.40</small><h2 id="nikke-license-title">면허증 발급</h2></div><button data-license="close" aria-label="면허증 닫기">×</button></div><div class="license-preview" aria-busy="true"><p>${loadingMarkup("면허증 이미지를 만드는 중…")}</p></div><p class="license-status" role="status">예시 육성 데이터로 발급합니다.</p><div class="license-actions"><button data-license="copy" disabled>이미지 복사</button><a aria-disabled="true">PNG 이미지 저장 ↓</a></div>`;
@@ -93,10 +118,10 @@ export async function showLicense(g:Growth,isCurrent:()=>boolean){
   }
  });
  try{
-  blob=await captureLicense(g);if(!dialog.open||!isCurrent()){close();return;}
+  const metric=licenseMetric(g,coopScore,standing);blob=await captureLicense(g,coopScore,standing);if(!dialog.open||!isCurrent()){close();return;}
   url=URL.createObjectURL(blob);
   const preview=dialog.querySelector<HTMLElement>('.license-preview')!;preview.replaceChildren();preview.setAttribute('aria-busy','false');
-  const img=document.createElement('img');img.src=url;img.alt=`${g.nikke.name} · 협투력 ${number(level40Cp(g))} · ${licenseClass(level40Cp(g)!)} 면허증${licenseScore(g)!==null?' · 미미르 스코어 '+number(licenseScore(g),2):''}${g.isDemo?' · 예시 데이터':''}`;preview.append(img);
+  const img=document.createElement('img');img.src=url;img.alt=`${g.nikke.name} · 협투력 ${number(level40Cp(g))} · ${licenseClass(level40Cp(g)!)} 면허증${metric?' · '+metric.label+' '+metric.value+(metric.placement?' · '+metric.placement:''):''}${g.isDemo?' · 예시 데이터':''}`;preview.append(img);
   dialog.querySelector<HTMLButtonElement>('[data-license="copy"]')!.disabled=false;
   const download=dialog.querySelector<HTMLAnchorElement>('.license-actions a')!;download.href=url;download.download=`MIMIR-license-${g.nikke.id}.png`;download.removeAttribute('aria-disabled');
  }catch{if(dialog.open){dialog.querySelector('.license-preview')!.textContent='면허증 이미지를 불러오지 못했어요. 닫은 뒤 다시 시도해 주세요.';dialog.querySelector('.license-preview')!.setAttribute('aria-busy','false');}}

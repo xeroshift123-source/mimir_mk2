@@ -1,3 +1,4 @@
+import coopTargets from '../firebase-functions/coop-targets.json';
 import {loadingMarkup} from './loading';
 import {scoreColor} from './statistics-color';
 import {growthStatisticsPreview} from './growth-statistics-ui';
@@ -6,7 +7,7 @@ import {elements} from './deck-model';
 import {elementIcon,burstIcon} from './card-design';
 import {demoGrowth,number,sumOptions,topOverloadOptions,collectionProgress,overloadColorClass} from './profile-data';
 import type {Growth} from './profile-data';
-import {emptyProfileFilters,filterAndSortRoster,profileSorts,level40Cp} from './profile-controls';
+import {emptyProfileFilters,filterAndSortRoster,profileSorts,level40Attack,level40Cp} from './profile-controls';
 import {rosterControls,rosterGrid,portraitValue} from './profile-roster-ui';
 import {usesFirebase,accountProfile,accountSession,accountError,currentProfileSnapshot,isAccountRefreshing,openAccountProfile,refreshAccount,readSavedAccount,scoreCalculationPending} from './account-client';
 import type {ProfileSnapshot} from './account-profile-cache';
@@ -136,6 +137,40 @@ export async function mountMyNikke(root:HTMLElement,isCurrent:()=>boolean){
   }).join('')+'</div>';
 
  }
+ let summaryMode='mimir';
+ function summaryChart(){
+  const help=summaryMode==='mimir'?`<button class="summary-score-help" data-my="info" aria-label="미미르 스코어 안내">${icon('info')}</button>`:'<span aria-hidden="true"></span>';
+  const header='<div class="summary-score-heading"><div class="detail-tabs" role="group" aria-label="스코어 종류">'+[['mimir','속성별 미미르 스코어'],['coop','협전 스코어']].map(([mode,label])=>'<button data-summary="'+mode+'" aria-pressed="'+(summaryMode===mode)+'" aria-selected="'+(summaryMode===mode)+'">'+label+'</button>').join('')+'</div>'+help+'</div>';
+  if(summaryMode==='mimir')return header+`${scoreChart()}<p class="my-summary-note">${demo?'점수·순위는 합성 예시이며 실제 전체 유저 통계가 아닙니다.':'미미르에 저장된 동일 정책·계산 버전의 계정과 비교합니다. 막대가 길수록 상위이며, 유효 표본 20개 미만은 비교 대기입니다.'}</p>`;
+  const rows=catalog.filter(n=>n.blablaNameCode&&Object.hasOwn(coopTargets,n.blablaNameCode)).map(n=>{
+   const saved=account?.coopScores?.[String(n.blablaNameCode)],owned=roster.some(g=>g.nikke.id===n.id);
+   return {n,saved,owned,rank:saved?.topPercent??null};
+  }).sort((a,b)=>(a.rank??101)-(b.rank??101)||(b.saved?.score??-1)-(a.saved?.score??-1));
+  function rankMarkup(percent:number|null){
+   if(percent===null)return '<span class="coop-rank-pending">비교 대기</span>';
+   const strength=Math.max(0,Math.min(100,100-percent));
+   return `<strong class="coop-card-rank"><small>상위</small> ${number(percent,1)}%</strong><span class="coop-rank-track" aria-hidden="true"><i style="width:${strength}%;background:${scoreColor(strength)}"></i></span>`;
+  }
+  const chart=rows.map(({n,saved,owned,rank})=>{
+   return `<button class="coop-score-card" data-element="${esc(n.element)}" data-coop-detail="${esc(n.id)}" ${owned?'':'disabled'}>
+    <img class="coop-portrait" src="/${esc(n.imageUrl)}" alt="" loading="lazy"/>
+    <img class="coop-affinity" src="${elementIcon(n)}" alt="${esc(elements[n.element])}"/>
+    <span class="coop-card-info"><b>${esc(n.name)}</b>${saved?rankMarkup(rank):''}<small class="coop-card-value">${saved?number(saved.score,2)+'점':owned?'미채점':'미보유'}</small></span></button>`;
+  }).join('');
+  const buffers=[5169,5065,5130].map(code=>{
+   const n=catalog.find(item=>item.blablaNameCode===code),g=roster.find(item=>item.nikke.blablaNameCode===code);
+   if(!n)return '';
+   const attack=g?level40Attack(g):null;
+   const rank=account?.bufferRanks?.[code];
+   const percent=rank&&rank.value===attack?rank.topPercent:null;
+   const card=`<div class="coop-score-card coop-buffer-card" data-element="${esc(n.element)}">
+    <img class="coop-portrait" src="/${esc(n.imageUrl)}" alt="" loading="lazy"/>
+    <img class="coop-affinity" src="${elementIcon(n)}" alt="${esc(elements[n.element])}"/>
+    <span class="coop-card-info"><b>${esc(n.name)}</b>${attack===null?'':rankMarkup(percent)}<small class="coop-card-value">${!g?'미보유':attack===null?'정보 부족':'버프력 '+number(attack)}</small></span></div>`;
+   return code===5169?'<div class="coop-buffer-start"><span aria-hidden="true">/</span>'+card+'</div>':card;
+  }).join('');
+  return header+'<div class="element-score-chart"><div class="score-chart-caption">40레벨 · 120초</div><div class="coop-card-grid">'+chart+buffers+'</div></div>';
+ }
  function updateFreshness(){
   const target=root.querySelector<HTMLElement>('[data-profile-freshness]');
   if(target&&snapshot){
@@ -180,7 +215,7 @@ export async function mountMyNikke(root:HTMLElement,isCurrent:()=>boolean){
   const consoleLevels=demo?demoResearch:researchIds.map(([id,label])=>[label,String(account?.profile.recycleRoom.find(r=>r.tid===id)?.lv??'—')]);
   const consoleIcons=['reenergy.png','attacker-mono.webp','defender-mono.webp','supporter-mono.webp','elysion-mono.webp','missilis-mono.webp','tetra-mono.webp','pilgrim-mono.webp','abnormal-mono.webp'];
   const consoleMarkup=`<div class="commander-console">${icon('cube')}<div class="console-heading"><span>콘솔</span><details class="console-details"><summary aria-label="상세 콘솔 레벨 보기">${icon('plus')}</summary><div class="console-popover"><span class="console-popover-title">콘솔 레벨${demo?' · 예시':''}</span><dl>${consoleLevels.map(([label,value],i)=>`<div><dt>${i?`<img class="console-symbol" src="/assets/icons/console/${consoleIcons[i]}" alt="${label}" title="${label}"/>`:'공통 연구'}</dt><dd><small>Lv</small>${value}</dd></div>`).join('')}</dl></div></details></div><div class="console-common"><span class="console-common-label">공통 연구</span><strong><small>Lv</small> ${consoleLevels[0][1]}</strong></div></div>`;
-  content.innerHTML=`<section class="commander-summary" aria-label="계정 요약"><div class="commander-identity"><div class="commander-avatar"><span class="commander-avatar-default">M</span></div><div><div class="commander-name"><h2>${esc(account?.profile.nickname??'MIMIR 지휘관')}</h2><span>${demo?'DEMO':'CONNECTED'}</span>${demo?'':`<button class="commander-refresh ${refreshing?'is-refreshing':''}" data-my="refresh-account" aria-label="정보 갱신" aria-busy="${refreshing}" ${refreshing?'disabled':''}>${icon('sync')}</button>`}</div><p><span>${esc(account?.profile.server??'한국')} 서버</span><i>·</i><span>${esc(account?.profile.union??'MIMIR UNION')}</span></p><div class="commander-freshness">${icon('clock')} ${demo?'예시 데이터 · 실제 동기화 기록 없음':`<span>마지막 갱신 ${esc(new Date(account!.account.updatedAt).toLocaleString('ko-KR'))}</span>`}</div>${demo?'':'<div class="commander-freshness" data-profile-freshness role="status"></div>'}</div></div><div class="commander-metrics">${consoleMarkup}<div>${icon('level')}<span>싱크로 레벨</span><strong>${number(account?.profile.synchroLevel??400)}</strong></div><div>${icon('group')}<span>보유 니케 <small>${demo?'예시':''}</small></span><strong>${account?.profile.ownedNikkesCount??roster.length}<small>명</small></strong></div></div></section><section class="element-score-section" aria-label="속성별 스코어"><div class="my-section-label"><h2>속성별 미미르 스코어 <span>${demo?'표시 예시':'저장 점수'}</span></h2><button data-my="info" aria-label="미미르 스코어 안내">${icon('info')}</button></div>${scoreChart()}<p class="my-summary-note">${demo?'점수·순위는 합성 예시이며 실제 전체 유저 통계가 아닙니다.':'미미르에 저장된 동일 정책·계산 버전의 계정과 비교합니다. 막대가 길수록 상위이며, 유효 표본 20개 미만은 비교 대기입니다.'}</p></section><div class="my-layout"><section class="my-roster" aria-label="보유 니케 목록"><div class="my-roster-heading"><h2>니케 목록 <span>${roster.length}</span></h2><div class="my-view-switch" role="group" aria-label="목록 보기 방식"><button data-view="list" aria-pressed="${view==='list'}" title="리스트 뷰">☰ <span>목록</span></button><button data-view="grid" aria-pressed="${view==='grid'}" title="그리드 뷰">▦ <span>그리드</span></button></div></div><div class="roster-search-toolbar"><div class="my-search">${icon('search')}<input id="my-search" type="search" placeholder="니케 이름 검색…" aria-label="내 니케 검색" value="${esc(query)}" autocomplete="off"/></div><button class="roster-icon-button roster-filter-button" data-my="filters" title="필터" aria-label="필터" aria-expanded="${filtersOpen}" aria-controls="profile-filters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg></button></div>${rosterControls(filters,filtersOpen,hideStats,sort)}<div id="my-roster-items"></div></section><section class="my-detail" aria-label="선택한 니케 상세" id="my-detail"></section></div>`;
+  content.innerHTML=`<section class="commander-summary" aria-label="계정 요약"><div class="commander-identity"><div class="commander-avatar"><span class="commander-avatar-default">M</span></div><div><div class="commander-name"><h2>${esc(account?.profile.nickname??'MIMIR 지휘관')}</h2><span>${demo?'DEMO':'CONNECTED'}</span>${demo?'':`<button class="commander-refresh ${refreshing?'is-refreshing':''}" data-my="refresh-account" aria-label="정보 갱신" aria-busy="${refreshing}" ${refreshing?'disabled':''}>${icon('sync')}</button>`}</div><p><span>${esc(account?.profile.server??'한국')} 서버</span><i>·</i><span>${esc(account?.profile.union??'MIMIR UNION')}</span></p><div class="commander-freshness">${icon('clock')} ${demo?'예시 데이터 · 실제 동기화 기록 없음':`<span>마지막 갱신 ${esc(new Date(account!.account.updatedAt).toLocaleString('ko-KR'))}</span>`}</div>${demo?'':'<div class="commander-freshness" data-profile-freshness role="status"></div>'}</div></div><div class="commander-metrics">${consoleMarkup}<div>${icon('level')}<span>싱크로 레벨</span><strong>${number(account?.profile.synchroLevel??400)}</strong></div><div>${icon('group')}<span>보유 니케 <small>${demo?'예시':''}</small></span><strong>${account?.profile.ownedNikkesCount??roster.length}<small>명</small></strong></div></div></section><section class="element-score-section" aria-label="속성별 스코어">${summaryChart()}</section><div class="my-layout"><section class="my-roster" aria-label="보유 니케 목록"><div class="my-roster-heading"><h2>니케 목록 <span>${roster.length}</span></h2><div class="my-view-switch" role="group" aria-label="목록 보기 방식"><button data-view="list" aria-pressed="${view==='list'}" title="리스트 뷰">☰ <span>목록</span></button><button data-view="grid" aria-pressed="${view==='grid'}" title="그리드 뷰">▦ <span>그리드</span></button></div></div><div class="roster-search-toolbar"><div class="my-search">${icon('search')}<input id="my-search" type="search" placeholder="니케 이름 검색…" aria-label="내 니케 검색" value="${esc(query)}" autocomplete="off"/></div><button class="roster-icon-button roster-filter-button" data-my="filters" title="필터" aria-label="필터" aria-expanded="${filtersOpen}" aria-controls="profile-filters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg></button></div>${rosterControls(filters,filtersOpen,hideStats,sort)}<div id="my-roster-items"></div></section><section class="my-detail" aria-label="선택한 니케 상세" id="my-detail"></section></div>`;
   if(!demo)renderRepresentativeBadge();
   const consoleDetails=root.querySelector<HTMLDetailsElement>('.console-details')!;
   consoleDetails.addEventListener('mouseenter',()=>{consoleDetails.open=true;});
@@ -225,13 +260,33 @@ export async function mountMyNikke(root:HTMLElement,isCurrent:()=>boolean){
   }
 
  }
+ type CoopState={status:'loading'}|{status:'ready';score:string;version:string}|{status:'error';message:string};
+ const coopResults=new WeakMap<object,Map<number,CoopState>>();
+ function coopSection(g:Growth){
+  const code=g.nikke.blablaNameCode,profile=account;
+  if(!code||!Object.hasOwn(coopTargets,code)||g.isDemo||!profile)return '';
+  const scores=coopResults.get(profile)??new Map<number,CoopState>();
+  coopResults.set(profile,scores);
+  const state=scores.get(code);
+  const saved=profile.coopScores?.[code];
+  const fresh=saved&&saved.updatedAt>=Date.parse(profile.account.updatedAt)&&Date.now()-saved.updatedAt<86400000;
+  const prior=saved?'<strong>'+number(saved.score,2)+'</strong>':'';
+  const content=fresh?prior+'<p>계산 버전 '+esc(saved.version)+'</p>':state?.status==='ready'
+   ? '<strong>'+state.score+'</strong><p>계산 버전 '+esc(state.version)+'</p>'
+   : state?.status==='error'
+    ? prior+'<p>'+esc(state.message)+'</p><button class="my-inline-link" data-coop="'+code+'">다시 시도</button>'
+    : state?.status==='loading'?prior+'<p>채점 중…</p>'
+    : prior+'<p>'+(saved?'계산 버전 '+esc(saved.version):profile.coopScores?'미채점':'저장 점수 미확인')+'</p><button class="my-inline-link" data-coop="'+code+'">'+(saved?'갱신':'채점')+'</button>';
+  return '<div class="detail-section-title"><h3>협전 스코어 · 40레벨</h3></div><div class="personal-score" data-coop-card role="status"><span>120초 기준</span>'+content+'</div>';
+ }
  function tabContent(g:Growth){
   if(tab==='statistics')return g.isDemo?growthStatisticsPreview(g):`<div data-saved-statistics role="status">${loadingMarkup("저장된 육성 통계를 불러오는 중…")}</div>`;
   if(tab==='equipment')return `<div class="detail-section-title"><h3>오버로드 합계</h3><span>${g.equipment.length}부위 합산</span></div><dl class="overload-sums">${sumOptions(g).map(o=>`<div class="overload-option ${overloadColorClass(o.maxTier)}" title="최고 옵션 Lv.${o.maxTier||'—'} 기준 색상"><dt>${o.name} <small>(${o.count})</small></dt><dd>+${number(o.value,2)}%</dd></div>`).join('')}</dl><div class="detail-section-title"><h3>장비 & 오버로드</h3><button class="profile-sim-launch" data-my="simulator">모듈작 시뮬레이터</button></div><div class="my-equipment-list">${g.equipment.map(eq=>`<details open><summary><span class="equipment-part">${icon('shield')}</span><strong>${eq.name} 장비</strong><span>${(eq.tier??0)>=10?'오버로드':'Tier '+(eq.tier??'—')} <b>Lv.${eq.level}</b></span><small>＋</small></summary><div class="equipment-item-name ${(eq.tier??(eq.options.length?10:9))>=10?'equipment-overloaded':'equipment-standard'}">${esc(eq.label??eq.name+' 장비')} (+${eq.level})</div><dl>${equipmentOptionRows(eq)}</dl></details>`).join('')}</div>`;
   if(tab==='score'){
-   if(account?.scoreError)return `<p role="status">${esc(account.scoreError)}</p>`;
-   if(!g.isDemo&&scoreCalculationPending(account))return loadingMarkup('미미르 스코어 계산 중…');
-   if(!g.isDemo&&account?.scoreStatus==='failed')return '<p role="status">미미르 스코어를 계산하지 못했어요.</p>';
+   const coop=coopSection(g);
+   if(account?.scoreError)return `<p role="status">${esc(account.scoreError)}</p>`+coop;
+   if(!g.isDemo&&scoreCalculationPending(account))return loadingMarkup('미미르 스코어 계산 중…')+coop;
+   if(!g.isDemo&&account?.scoreStatus==='failed')return '<p role="status">미미르 스코어를 계산하지 못했어요.</p>'+coop;
    const demoIndex=roster.filter(row=>row.nikke.element===g.nikke.element).findIndex(row=>row.nikke.id===g.nikke.id);
    const comparison=account?.nikkeComparisons?.[g.nikke.blablaNameCode??''];
    const top=g.isDemo?(g.score===null?null:[12,42,67,85][Math.max(0,demoIndex)%4]):comparison?.topPercent??g.scoreDetails?.topPercent??null;
@@ -239,11 +294,41 @@ export async function mountMyNikke(root:HTMLElement,isCurrent:()=>boolean){
    const featured=featuredScoreRank(top,comparison?.rank);
    const rankLabel=featured??(top===null?'비교 대기':'상위 '+number(top,1)+'%');
    const rankBar=`<div class="personal-score-ranking"><div><strong>${rankLabel}</strong><small>${g.isDemo?'표시 예시':'전체 유저 대비'}</small></div><span class="element-score-track" role="img" aria-label="${top===null?'상위 비율 비교 대기':rankLabel}"><i style="width:${strength??0}%;background:${strength===null?'#899187':scoreColor(strength)}"></i></span></div>`;
-   return `<div class="detail-section-title"><h3>미미르 스코어</h3><button data-my="info" aria-label="스코어 계산 조건 안내">${icon('info')}</button></div><div class="personal-score${featured?' score-prism-card':''}"><span>${g.isDemo?'표시 예시':'저장된 스코어'}</span><strong>${number(g.score,2)}</strong><p>${g.score===null?'저장된 점수 없음 · 실제 연동 후 동기화 필요':g.isDemo?'합성 예시 점수 · 실제 계산 결과가 아닙니다.':'계산 버전 '+esc(g.scoreDetails?.calcVersion??'—')}</p>${rankBar}</div><div class="score-comparison"><div><span>표본 평균</span><strong>${number(g.scoreDetails?.average,2)}</strong></div><div><span>상위 비율</span><strong>${top===null?'—':number(top,1)+'%'}</strong></div><div><span>유효 표본</span><strong>${number(g.scoreDetails?.sampleCount)}</strong></div></div><p class="my-detail-explainer">평균과 상위 비율은 유효한 통계 표본이 있을 때 표시합니다. 누락된 점수는 0점으로 처리하지 않습니다.</p><button class="my-inline-link" data-my="info">평가 기준과 데이터 상태 ${icon('arrow')}</button>`;
+   return `<div class="detail-section-title"><h3>미미르 스코어 · 400레벨</h3><button data-my="info" aria-label="스코어 계산 조건 안내">${icon('info')}</button></div><div class="personal-score${featured?' score-prism-card':''}"><span>${g.isDemo?'표시 예시':'저장된 스코어'}</span><strong>${number(g.score,2)}</strong><p>${g.score===null?'저장된 점수 없음 · 실제 연동 후 동기화 필요':g.isDemo?'합성 예시 점수 · 실제 계산 결과가 아닙니다.':'계산 버전 '+esc(g.scoreDetails?.calcVersion??'—')}</p>${rankBar}</div><div class="score-comparison"><div><span>표본 평균</span><strong>${number(g.scoreDetails?.average,2)}</strong></div><div><span>상위 비율</span><strong>${top===null?'—':number(top,1)+'%'}</strong></div><div><span>유효 표본</span><strong>${number(g.scoreDetails?.sampleCount)}</strong></div></div><p class="my-detail-explainer">평균과 상위 비율은 유효한 통계 표본이 있을 때 표시합니다. 누락된 점수는 0점으로 처리하지 않습니다.</p><button class="my-inline-link" data-my="info">평가 기준과 데이터 상태 ${icon('arrow')}</button>`+coop;
   }
   return `<div class="detail-section-title"><h3>스킬 레벨</h3><span>SKILL DEVELOPMENT</span></div><div class="my-skills">${g.skills.map((lv,i)=>`<div><span>${i===2?'버스트 스킬':`스킬 ${i+1}`}</span><strong>${String(lv).padStart(2,'0')}<small> / 10</small></strong><div class="skill-track"><i style="width:${lv*10}%"></i></div></div>`).join('')}</div><div class="detail-section-title"><h3>장착 아이템</h3><span>큐브 & 소장품</span></div><div class="my-attached-item"><span class="attached-icon">${icon('cube')}</span><div><small>하모니 큐브</small><strong>${g.cube?esc(g.cube.name):'정보 미수집'}</strong></div><span>${g.cube?`Lv.${g.cube.level}`:'—'}</span></div><div class="my-attached-item"><span class="attached-icon">${icon('star')}</span><div><small>${g.collection?.rank==='favorite'?'애장품':g.collection?g.collection.rank+' 소장품':'소장품 · 애장품'}</small><span class="detail-collection-progress">${collectionBadge(g.collection)}${g.collection?`<strong>${g.collection.level}단계</strong>`:'<strong>정보 미수집</strong>'}</span></div></div><button class="my-score-peek" data-tab="score"><span>${icon('power')} 미미르 스코어 <small>${g.isDemo?'예시':'저장'}</small></span><strong>${number(g.score,2)} </strong></button>`;
  }
  root.addEventListener('click',e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>('button');if(!b)return;
+  if(b.dataset.summary){
+   summaryMode=b.dataset.summary;
+   const section=root.querySelector('.element-score-section')!;
+   section.innerHTML=summaryChart();
+   section.querySelector<HTMLButtonElement>('[data-summary="'+summaryMode+'"]')?.focus({preventScroll:true});
+   return;
+  }
+  if(b.dataset.coopDetail){
+   selected=b.dataset.coopDetail;tab='score';
+   renderDetail();
+   if(!hasInlineDetail())openDetailSheet(b);else root.querySelector('#my-detail')?.scrollIntoView({block:'nearest'});
+   return;
+  }
+  if(b.dataset.coop&&account){
+   const profile=account,code=Number(b.dataset.coop),nikkeId=selected;
+   const scores=coopResults.get(profile);
+   if(!scores||scores.get(code)?.status==='loading')return;
+
+   scores.set(code,{status:'loading'});
+   void import('./firebase-client').then(api=>api.firebaseCoopScore(profile.account.id,code)).then(({result})=>{
+    if(result?.duration!==120||!Number.isFinite(result.score))throw Error('120초 협전 스코어를 확인하지 못했어요.');
+    (profile.coopScores??={})[code]={score:result.score,version:String(result.version??'—'),updatedAt:Date.now()};
+    scores.set(code,{status:'ready',score:number(result.score,2),version:String(result.version??'—')});
+   }).catch(error=>scores.set(code,{status:'error',message:error.message})).finally(()=>{
+    if(account===profile&&summaryMode==='coop'){const section=root.querySelector('.element-score-section');if(section)section.innerHTML=summaryChart();}
+    if(account===profile&&tab==='score'&&selected===nikkeId&&root.querySelector('[data-coop-card]'))renderDetail();
+   });
+   renderDetail();
+   return;
+  }
   if(b.dataset.nikke){selected=b.dataset.nikke;root.querySelectorAll<HTMLButtonElement>('[data-nikke]').forEach(button=>{const active=button.dataset.nikke===selected;button.classList.toggle('selected',active);button.setAttribute('aria-pressed',String(active));});renderDetail();if(!hasInlineDetail())openDetailSheet(b);}
   if(b.dataset.tab){tab=b.dataset.tab;renderDetail();root.querySelector<HTMLElement>(`#detail-tab-${tab}`)?.focus({preventScroll:true});}
   if(b.dataset.filter&&b.dataset.value){const set=filters[b.dataset.filter as keyof typeof filters];const value=b.dataset.value;set.has(value)?set.delete(value):set.add(value);render();}
@@ -253,7 +338,10 @@ export async function mountMyNikke(root:HTMLElement,isCurrent:()=>boolean){
    root.querySelectorAll<HTMLElement>('.score-breakdown').forEach(panel=>{const open=panel.id==='score-breakdown-'+expandedScore;panel.classList.toggle('is-open',open);panel.inert=!open;});
   }
   if(b.dataset.view){view=b.dataset.view;render();}
-  switch(b.dataset.my){case 'simulator':{const g=roster.find(n=>n.nikke.id===selected);if(g)void import('./overload-simulator').then(({showSimulator})=>{if(isCurrent())showSimulator(g,isCurrent);});break;}case 'license':{const g=roster.find(n=>n.nikke.id===selected);if(g&&level40Cp(g)!==null)void import('./nikke-license').then(({showLicense})=>{if(isCurrent())return showLicense(g,isCurrent);});break;}case 'refresh-account':{
+  switch(b.dataset.my){case 'simulator':{const g=roster.find(n=>n.nikke.id===selected);if(g)void import('./overload-simulator').then(({showSimulator})=>{if(isCurrent())showSimulator(g,isCurrent);});break;}case 'license':{const g=roster.find(n=>n.nikke.id===selected);if(g&&level40Cp(g)!==null)void import('./nikke-license').then(({showLicense})=>{if(isCurrent()){
+   const code=String(g.nikke.blablaNameCode),score=account?.coopScores?.[code],buffer=account?.bufferRanks?.[code];
+   return showLicense(g,isCurrent,score?.score,buffer&&buffer.value===level40Attack(g)?buffer:score);
+  }});break;}case 'refresh-account':{
   if(isAccountRefreshing())break;
   const status=root.querySelector<HTMLElement>('#my-account-action-status')!;
   status.textContent='';

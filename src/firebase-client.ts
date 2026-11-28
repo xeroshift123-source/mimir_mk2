@@ -32,7 +32,7 @@ async function callFunction(name:string,body:unknown={},authenticated=true):Prom
  const started=performance.now();
  const token=authenticated?await requireUser().getIdToken():null;
  let response:Response;
- try{response=await fetch(functionBase+name,{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(body),signal:AbortSignal.timeout(name==='scrapeNikkeProfile'?540000:60000)});}catch{throw Error('Firebase 서버 연결이 지연되고 있어요. 잠시 후 다시 시도해 주세요.');}
+ try{response=await fetch(functionBase+name,{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(body),signal:AbortSignal.timeout(name==='scrapeNikkeProfile'?540000:name.startsWith('calculateMimirTimeline')?145000:60000)});}catch{throw Error('Firebase 서버 연결이 지연되고 있어요. 잠시 후 다시 시도해 주세요.');}
  let data:LegacyRecord;try{data=await response.json();}catch{throw Error('Firebase 서버 응답을 읽지 못했어요.');}
  if(name.includes('DisplayedBadges')||name.includes('/badges/'))console.info('뱃지 저장 API',name,Math.round(performance.now()-started)+'ms');
  if(!response.ok||data.success!==true)throw Error(data.error??'요청을 처리하지 못했어요.');return data;
@@ -121,6 +121,8 @@ async function profile(id:string,refresh=false,onGrowth?:(profile:AccountProfile
   commanders.set(id,commander);
  }
  const value=savedProfile(linkedAccount(id,commander,selected),commander,result.data??{});
+ if(comparisons?.bufferRanks)value.bufferRanks=comparisons.bufferRanks;
+ if(comparisons?.coopScores)value.coopScores=comparisons.coopScores;
  if(result.scoreError)value.scoreError=result.scoreError;
  if(!comparisons)value.comparisonUnavailable=true;
  profiles.set(id,value);return value;
@@ -207,3 +209,7 @@ export async function firebaseApi(path:string,body?:any):Promise<any>{
  throw Error('이 기능의 Firebase 연결을 확인할 수 없어요.');
  }catch(error){throw friendly(error);}
 }
+
+export const calculateFirebaseTimeline=(body:unknown)=>callFunction('calculateMimirTimeline',body);
+
+export const firebaseCoopScore=(openId:string,code:number)=>callFunction('calculateMimirTimeline/coop-score',{openId,team:[code]});

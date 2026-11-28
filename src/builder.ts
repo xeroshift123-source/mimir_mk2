@@ -1,6 +1,7 @@
+import {mountNikkeDrag} from './nikke-drag';
 import {loadingMarkup} from './loading';
 import {mountGrowthTooltip} from './builder-growth-tooltip';
-import {accountSession,readCommanderCharacters} from './account-client';
+import {mountNikkeCatalogSort} from './nikke-catalog-sort';
 import {rememberBuilderRaid} from './builder-navigation';
 import {catalogPanel,mountCatalogControls,loadNikkeCatalog,catalogTile,nikkeImage as img,nikkeBadges as badges} from './nikke-catalog';
 import {publishDeck} from './deck-publish';
@@ -21,9 +22,9 @@ export async function mountBuilder(root: HTMLElement, mode: Mode, isCurrent:()=>
  const byId=new Map(catalog.map(n=>[n.id,n]));
  let selectedNikke:string|null=null;
  let deck=emptyDeck(mode),target:[number,number]=[0,0],moving:[number,number]|null=null;
- let query='',hidePlaced=false,sort='name',filters:Record<string,Set<string>>={burst:new Set(),element:new Set(),weaponType:new Set(),company:new Set(),rank:new Set()};
- const combatByCode=new Map<number,number|null>();
- let sortEdited=false,catalogSortPending=false;
+ let query='',hidePlaced=false,filters:Record<string,Set<string>>={burst:new Set(),element:new Set(),weaponType:new Set(),company:new Set(),rank:new Set()};
+ let catalogSortPending=false;
+
  const storageKey=raid?`mimir-mk2-deck-${mode}-raid-${raid.id}`:`mimir-mk2-deck-${mode}`;
  let undo: string[]=[],redo: string[]=[],saveFailed=false,storageWarning='';
  try { const stored=localStorage.getItem(storageKey)??(!localStorage.getItem(`mimir-mk2-deck-${mode}-raid-context`)?localStorage.getItem(`mimir-mk2-deck-${mode}`):null); if(stored){const parsed=JSON.parse(stored); const restored=decodeDeck(encodeDeck(parsed,catalog),catalog); deck={...restored,names:deck.names.map((x,i)=>typeof parsed.names?.[i]==='string'?parsed.names[i].slice(0,40):x),weakness:Object.keys(elements).includes(parsed.weakness)?parsed.weakness:'Water',hasCandidate:parsed.hasCandidate===true||parsed.candidates?.length>0,candidates:Array.isArray(parsed.candidates)?[...new Set<string>(parsed.candidates.filter((id:unknown)=>typeof id==='string'&&byId.has(id)&&!restored.squads.flat().includes(id)))].slice(0,10):[]};} }catch{storageWarning='저장된 편성을 복원하지 못했어요. 새 편성으로 시작합니다.';}
@@ -99,16 +100,7 @@ export async function mountBuilder(root: HTMLElement, mode: Mode, isCurrent:()=>
  function renderCatalog(){
   closeGrowthTooltip();
   const used=new Set([...deck.squads.flat().filter(Boolean),...deck.candidates]);
-  const rankOrder=['SSR','SR','R'];
-  const compare=(a:Nikke,b:Nikke)=>{
-   if(sort==='name')return a.name.localeCompare(b.name,'ko');
-   if(sort!=='combat')return Number(a[sort as 'coolTime'|'burst'])-Number(b[sort as 'coolTime'|'burst'])||a.name.localeCompare(b.name,'ko');
-   const aPower=combatByCode.get(a.blablaNameCode??-1),bPower=combatByCode.get(b.blablaNameCode??-1);
-   return Number(bPower!==undefined)-Number(aPower!==undefined)
-    ||(bPower??-1)-(aPower??-1)
-    ||rankOrder.indexOf(a.rank)-rankOrder.indexOf(b.rank)||a.name.localeCompare(b.name,'ko');
-  };
-  const list=catalog.filter(n=>matchesNikke(n,query,filters)&&(!hidePlaced||!used.has(n.id))).sort(compare);
+  const list=catalog.filter(n=>matchesNikke(n,query,filters)&&(!hidePlaced||!used.has(n.id))).sort(sortCatalog);
   root.querySelector('#catalog-count')!.textContent=`${list.length}명 표시`;
   root.querySelector('#nikke-grid')!.innerHTML=list.length?list.map(n=>catalogTile(n,selectedNikke===n.id,used.has(n.id)?(deck.candidates.includes(n.id)?'후보 덱':deck.names[deck.squads.findIndex(r=>r.includes(n.id))]):undefined)).join(''):'<div class="no-nikkes">검색 조건에 맞는 니케가 없어요.<button data-action="clear-filters">검색과 필터 초기화</button></div>';
   root.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach(b=>{const on=filters[b.dataset.filter!].has(b.dataset.value!);b.classList.toggle('selected',on);b.setAttribute('aria-pressed',String(on));});
@@ -120,10 +112,9 @@ export async function mountBuilder(root: HTMLElement, mode: Mode, isCurrent:()=>
   if(el.dataset.name!==undefined){update(()=>{deck.names[Number(el.dataset.name)]=el.value.trim()||`스쿼드 ${Number(el.dataset.name)+1}`;});}
   if(el.dataset.element!==undefined)update(()=>{deck.elements[Number(el.dataset.element)]=el.value;});
   if(el.id==='weakness')update(()=>{deck.weakness=el.value;});
-  if(el.id==='hide-placed'){hidePlaced=el.checked;renderCatalog();}if(el.id==='nikke-sort'){sortEdited=true;sort=el.value;renderCatalog();}
+  if(el.id==='hide-placed'){hidePlaced=el.checked;renderCatalog();}
  });
- let suppressClick=false;
- root.addEventListener('click',async e=>{if(suppressClick){e.preventDefault();suppressClick=false;return;}const b=(e.target as HTMLElement).closest<HTMLElement>('button');if(!b||!root.contains(b))return;
+ root.addEventListener('click',async e=>{const b=(e.target as HTMLElement).closest<HTMLElement>('button');if(!b||!root.contains(b))return;
   if(b.dataset.bossWeakness&&Object.hasOwn(elements,b.dataset.bossWeakness)){update(()=>{deck.weakness=b.dataset.bossWeakness!;});root.querySelector<HTMLDetailsElement>('.boss-weakness-picker')!.open=false;}
   if(b.dataset.setElement!==undefined){const index=Number(b.dataset.setElement),value=b.dataset.elementValue!;if(Object.values(elements).includes(value))update(()=>{deck.elements[index]=value;});}
   if(b.dataset.filter){const set=filters[b.dataset.filter],value=b.dataset.value!;set.has(value)?set.delete(value):set.add(value);renderCatalog();}
@@ -176,74 +167,27 @@ export async function mountBuilder(root: HTMLElement, mode: Mode, isCurrent:()=>
  });
 
  root.addEventListener('submit',e=>{if((e.target as HTMLElement).id!=='import-form')return;e.preventDefault();try{const incoming=decodeDeck(root.querySelector<HTMLTextAreaElement>('#import-code')!.value,catalog);if(incoming.type!==mode)throw Error(`${incoming.type==='solo'?'솔로':'유니온'} 레이드 코드예요. 상단에서 레이드 유형을 변경해 주세요.`);moving=null;update(()=>{deck=incoming;target=[0,0];});const select=root.querySelector<HTMLSelectElement>('#weakness');if(select)select.value=deck.weakness;dialog.close();toast('덱 코드를 가져왔어요.');}catch(err){root.querySelector('#import-status')!.textContent=(err as Error).message;}});
- let pointerDrag:{id:string;from?:[number,number];x:number;y:number;pointer:number;button:HTMLElement;active:boolean;ghost?:HTMLElement}|null=null;
- const clearPointer=()=>{
-  pointerDrag?.ghost?.remove();pointerDrag=null;
-  root.querySelectorAll('.drop-ready,.drag-origin').forEach(el=>el.classList.remove('drop-ready','drag-origin'));
-  if(catalogSortPending){catalogSortPending=false;renderCatalog();}
- };
- root.addEventListener('pointerdown',e=>{
-  if(e.button!==0||e.pointerType==='touch')return;
-  const button=(e.target as HTMLElement).closest<HTMLButtonElement>('[data-add],[data-slot]');
-  if(!button||button.disabled)return;
-  const position=button.dataset.slot?.split(':').map(Number) as [number,number]|undefined;const id=button.dataset.add??(position?deckSlot(deck,position):null);if(!id)return;
-  suppressClick=false;pointerDrag={id,from:position,x:e.clientX,y:e.clientY,pointer:e.pointerId,button,active:false};button.setPointerCapture(e.pointerId);
+ const dragging=mountNikkeDrag<[number,number]>(root,{
+  source:button=>{
+   const from=button.dataset.slot?.split(':').map(Number) as [number,number]|undefined;
+   const id=button.dataset.add??(from?deckSlot(deck,from):null);
+   return id?{id,from}:null;
+  },
+  target:element=>element?.closest<HTMLElement>('[data-drop]')??null,
+  drop:(drop,{id,from})=>{
+   moving=null;
+   const to=drop.dataset.drop!.split(':').map(Number) as [number,number];
+   if(!from)assign(id,to);
+   else if(from[0]!==to[0]||from[1]!==to[1])update(()=>{moveSlot(deck,from,to);selectedNikke=null;target=to;});
+  },
+  finish:()=>{if(catalogSortPending){catalogSortPending=false;renderCatalog();}},
  });
- root.addEventListener('pointermove',e=>{
-  const drag=pointerDrag;if(!drag||drag.pointer!==e.pointerId)return;
-  if(!drag.active&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>6){
-   drag.active=true;drag.button.classList.add('drag-origin');const ghost=drag.button.cloneNode(true) as HTMLElement;
-   ghost.className='nikke-add pointer-ghost';ghost.removeAttribute('data-add');ghost.style.width=`${drag.button.getBoundingClientRect().width}px`;ghost.setAttribute('aria-hidden','true');root.append(ghost);drag.ghost=ghost;
-  }
-  if(!drag.active)return;e.preventDefault();drag.ghost!.style.left=`${e.clientX}px`;drag.ghost!.style.top=`${e.clientY}px`;
-  root.querySelectorAll('.drop-ready').forEach(el=>el.classList.remove('drop-ready'));
-  const drop=document.elementFromPoint(e.clientX,e.clientY)?.closest<HTMLElement>('[data-drop]');if(drop&&root.contains(drop))drop.classList.add('drop-ready');
- });
- root.addEventListener('pointerup',e=>{
-  const drag=pointerDrag;if(!drag||drag.pointer!==e.pointerId)return;
-  const drop=document.elementFromPoint(e.clientX,e.clientY)?.closest<HTMLElement>('[data-drop]');const active=drag.active,id=drag.id,from=drag.from;
-  clearPointer();if(!active)return;e.preventDefault();suppressClick=true;window.setTimeout(()=>{suppressClick=false;},0);
-  if(drop&&root.contains(drop)){moving=null;const to=drop.dataset.drop!.split(':').map(Number) as [number,number];if(from){if(from.join(':')!==to.join(':'))update(()=>{moveSlot(deck,from,to);selectedNikke=null;target=to;});}else assign(id,to);}
- });
- root.addEventListener('pointercancel',clearPointer);
- root.addEventListener('dragstart',e=>{if((e.target as HTMLElement).closest('[data-slot],[data-add]'))e.preventDefault();});
  root.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sheet.open&&selectedNikke){selectedNikke=null;renderWorkspace();renderCatalog();toast('니케 선택을 해제했어요.');}});
- persist();renderWorkspace();renderCatalog();
- const sortSelect=root.querySelector<HTMLSelectElement>('#nikke-sort')!;
- const powerOption=new Option('전투력순','combat');
- let powerRequest=0;
- async function syncCombatSort(){
-  const request=++powerRequest;
-  const characters=await readCommanderCharacters().catch(()=>[]);
-  if(request!==powerRequest||!isCurrent())return;
-  const signedIn=!!accountSession.user;
-  const previousSort=sort;
-  if(signedIn){
-   if(!powerOption.isConnected)sortSelect.prepend(powerOption);
-   if(!sortEdited)sort='combat';
-  }else{
-   powerOption.remove();
-   if(sort==='combat')sort='name';
-  }
-  combatByCode.clear();
-  for(const {name_code,combat} of characters){
-   combatByCode.set(name_code,Number.isFinite(combat)&&combat>=0?combat:null);
-  }
-  sortSelect.value=sort;
-  if(sort!=='combat'&&sort===previousSort)return;
-  if(pointerDrag)catalogSortPending=true;
+ const sortCatalog=mountNikkeCatalogSort(root,isCurrent,()=>{
+  if(dragging())catalogSortPending=true;
   else renderCatalog();
- }
- const accountListeners=new AbortController();
- document.addEventListener('mimir-account-changed',syncCombatSort,{signal:accountListeners.signal});
- document.addEventListener('mimir-account-profile-changed',event=>{
-  if((event as CustomEvent).detail)void syncCombatSort();
- },{signal:accountListeners.signal});
- const accountObserver=new MutationObserver(()=>{
-  if(!root.isConnected){accountListeners.abort();accountObserver.disconnect();}
  });
- accountObserver.observe(root.parentNode??document.body,{childList:true});
- void syncCombatSort();
+ persist();renderWorkspace();renderCatalog();
 }
 
 

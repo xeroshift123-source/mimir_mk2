@@ -438,5 +438,52 @@ export const raidHistory: RaidInfo[] = [
       "코어",
       "???"
     ]
+  },
+  {
+    "id": "union-16",
+    "type": "union",
+    "seasonName": "26년 12월",
+    "period": "12/4(금) 시작",
+    "imagePath": "assets/images/union_raid.webp",
+    "unionBosses": [
+      {
+        "element": "전격",
+        "name": "시니스터",
+        "keyword": [
+          "코어"
+        ]
+      },
+      {
+        "element": "수냉",
+        "name": "헤비메탈",
+        "keyword": [
+          "코어",
+          "파츠"
+        ]
+      },
+      {
+        "element": "철갑",
+        "name": "마더웨일 (★)",
+        "keyword": [
+          "코어",
+          "파츠",
+          "관통"
+        ]
+      },
+      {
+        "element": "풍압",
+        "name": "리빌드 스푸키",
+        "keyword": [
+          "코어"
+        ]
+      },
+      {
+        "element": "작열",
+        "name": "모더니아 (★)",
+        "keyword": [
+          "파츠"
+        ]
+      }
+    ]
   }
 ];

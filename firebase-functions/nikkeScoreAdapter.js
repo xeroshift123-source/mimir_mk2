@@ -41,13 +41,18 @@ function buildScoreItem(commander, profileKey, id) {
   const target = resolveTarget(profileKey);
   const nameCode = target.nameCode;
   if (!Array.isArray(commander?.characters)) throw new ScoreError('missing_target', '저장된 니케 정보가 없습니다. 다시 동기화해 주세요.');
+  const fixed = standards[target.key];
+  const {data, cubes} = buildPartnerData(commander, target.team,
+    (code, index) => [code === nameCode ? commander : fixed, target.teamNames[index]]);
+  return {id, target: nameCode, team: [...target.team], cubes, data};
+}
+
+function buildPartnerData(commander, team, sourceFor = code => [commander, '니케 ' + code], requireResearch = true) {
+  if (!Array.isArray(commander?.characters)) throw new ScoreError('missing_target', '저장된 니케 정보가 없습니다.');
   const characters = [], details = [], effects = new Map(), cubes = {};
-  for (let index = 0; index < target.team.length; index++) {
-    const code = target.team[index];
-    const fixed = standards[target.key];
-    const source = code === nameCode ? commander : fixed;
+  for (const code of team) {
+    const [source, label] = sourceFor(code, characters.length);
     const matches = source.characters.filter(c => c?.name_code === code);
-    const label = target.teamNames[index];
     if (matches.length !== 1) throw new ScoreError('missing_target', `${label} 보유 정보가 없습니다.`);
     const c = matches[0];
     if (c.growthDataQuality?.complete !== true || c.growthDataQuality?.schemaVersion !== 1) {
@@ -106,17 +111,20 @@ function buildScoreItem(commander, profileKey, id) {
     }
     details.push(d);
   }
-  if (!Array.isArray(commander.recycleRoom)) throw new ScoreError('missing_research', '연구실 정보가 없습니다. 다시 동기화해 주세요.');
-  const researches = RESEARCH_IDS.map(tid => {
-    const rows = commander.recycleRoom.filter(r => r?.tid === tid);
-    if (rows.length !== 1) throw new ScoreError('missing_research', '연구실 9개 항목이 필요합니다. 계정을 다시 동기화해 주세요.');
-    return { tid, lv: integer(rows[0].lv, '연구실', 0, 999999) };
-  });
-  return { id, target: nameCode, team: [...target.team], cubes,
-    data: { characters, character_details: details,
-      state_effects: [...effects.values()].sort((a, b) => a.id - b.id),
-      outpost_info: { recycle_room_researches: researches } } };
+  const data = {characters, character_details: details,
+    state_effects: [...effects.values()].sort((a, b) => a.id - b.id)};
+  if (requireResearch || commander.recycleRoomComplete === true) {
+    if (!Array.isArray(commander.recycleRoom)) throw new ScoreError('missing_research', '연구실 정보가 없습니다. 다시 동기화해 주세요.');
+    const researches = RESEARCH_IDS.map(tid => {
+      const rows = commander.recycleRoom.filter(r => r?.tid === tid);
+      if (rows.length !== 1) throw new ScoreError('missing_research', '연구실 9개 항목이 필요합니다. 계정을 다시 동기화해 주세요.');
+      return {tid, lv: integer(rows[0].lv, '연구실', 0, 999999)};
+    });
+    data.outpost_info = {recycle_room_researches: researches};
+  }
+  return {data, cubes};
 }
+
 function requestBody(nameCode, items, coreSize = 0) {
   return { duration: POLICY.duration, level: POLICY.level, weakness: resolveTarget(nameCode).weakness,
     boss: { ...POLICY.boss, core_size: coreSize }, burst: POLICY.burst, items };
@@ -133,4 +141,4 @@ function compareScore(distribution, damage, version, now = Date.now()) {
     topPercent: values.length >= 20 ? (greater + equal * 0.5) / values.length * 100 : null,
     generatedAt: valid ? new Date(distribution.generatedAtMs).toISOString() : null };
 }
-module.exports = { TARGETS, resolveTarget, POLICY_HASH, ScoreError, buildScoreItem, requestBody, inputHash, compareScore };
+module.exports = { TARGETS, resolveTarget, POLICY_HASH, ScoreError, buildScoreItem, buildPartnerData, requestBody, inputHash, compareScore };

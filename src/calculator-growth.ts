@@ -135,6 +135,7 @@ export function mountCalculatorGrowth(root:HTMLElement,isCurrent:()=>boolean){
  restore.addEventListener('click',()=>{
   drafts.delete(target.value);
   draw();
+  root.dispatchEvent(new Event('calculator-draft-reset',{bubbles:true}));
   rows.querySelector('select')?.focus();
  });
  const events=new AbortController();
@@ -143,5 +144,9 @@ export function mountCalculatorGrowth(root:HTMLElement,isCurrent:()=>boolean){
  }
  window.addEventListener('hashchange',()=>events.abort(),{once:true});
  updateRoster([]);
- return updateRoster;
+ return {updateRoster, getDraft:()=>{
+  const code=roster.find(member=>member.id===target.value)?.blablaNameCode;
+  const changes=drafts.get(target.value);
+  return code&&changes?.size?{code,changes:Object.fromEntries(changes)}:undefined;
+ }};;
 }

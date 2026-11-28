@@ -5,7 +5,15 @@ const {saveWorldcupBadge}=require('./worldcup-badge');
 const {unionMembers,unionSettings}=require('./union-members');
 const {POLICY_HASH,TARGETS}=require('./nikkeScoreAdapter');
 const {ELEMENTS,elementDamageTotals}=require('./nikkeScoreElements');
+const coopCodes=Object.keys(require('./coop-targets.json'));
+const {bufferPowers}=require('./buffer-power.generated.cjs');
 const DAY_MS=86400000;
+function coopStanding(values,value){
+ if(values.length<20)return {topPercent:null,rank:null};
+ let greater=0,equal=0;
+ for(const other of values){if(other>value)greater++;else if(other===value)equal++;}
+ return {topPercent:100*(greater+equal/2)/values.length,rank:greater+1};
+}
 function comparison(target,distribution,item,now=Date.now()){
  const valid=distribution?.policyHash===POLICY_HASH&&Number.isFinite(distribution.generatedAtMs)&&distribution.generatedAtMs<=now&&now-distribution.generatedAtMs<DAY_MS;
  const values=valid&&Array.isArray(distribution.damages)?distribution.damages.filter(n=>Number.isSafeInteger(n)&&n>=0):[];
@@ -56,7 +64,10 @@ function createHandler({db,verifyIdToken}){return async(req,res)=>{
   const [saved,commander,...samples]=await db.getAll(
    db.collection('nikke_score_results').doc(openId),db.collection('commanders').doc(openId),
    ...targets.map(([key])=>distributions.doc(key)),
-   ...elementKeys.map(key=>distributions.doc('element-'+key)));
+   ...elementKeys.map(key=>distributions.doc('element-'+key)),
+   ...coopCodes.map(code=>db.collection('mimir_coop_score_cache/'+openId+'/targets').doc(code)),
+   ...coopCodes.map(code=>db.collection('mimir_coop_distributions').doc(code)),
+   db.collection('mimir_coop_distributions').doc('buffer-power'));
   const snapshot=saved.data(),profile=commander.data(),now=Date.now();
   const updatedAt=profile?.lastUpdatedAt;
   const updatedAtMs=updatedAt?.toMillis?.()??Number(updatedAt);
@@ -71,7 +82,28 @@ function createHandler({db,verifyIdToken}){return async(req,res)=>{
    },now);
    return [key,{rank,sampleCount,topPercent}];
   }));
-  return res.status(200).json({success:true,syncId:snapshot?.syncId??null,elementRanks,
+  const coopScores={};
+  for(const [i,code] of coopCodes.entries()){
+   const entry=samples[targets.length+elementKeys.length+i].data();
+   if(entry?.result?.duration===120&&Number.isFinite(entry.result.score)&&Number.isFinite(entry.updatedAt))
+   {
+    const distribution=samples[targets.length+elementKeys.length+coopCodes.length+i].data();
+    const scores=now-distribution?.updatedAt<DAY_MS?distribution.versions?.[entry.result.version]??[]:[];
+    const value=entry.result.score;
+    const standing=coopStanding(entry.updatedAt>=now-30*DAY_MS?scores:[],value);
+    coopScores[code]={score:value,version:entry.result.version,updatedAt:entry.updatedAt,...standing};
+   }
+  }
+  const bufferRanks={},distribution=samples.at(-1).data();
+  if(now-distribution?.updatedAt<DAY_MS&&updatedAtMs>=now-30*DAY_MS){
+   for(const [code,value] of Object.entries(bufferPowers(profile))){
+    const values=distribution.powers?.[code];
+    if(values?.length>=20){
+     bufferRanks[code]={value,...coopStanding(values,value)};
+    }
+   }
+  }
+  return res.status(200).json({success:true,bufferRanks,coopScores,syncId:snapshot?.syncId??null,elementRanks,
    data:Object.fromEntries(targets.map(([key,target],i)=>[key,comparison(target,samples[i].data(),results[key],now)]))});
  }catch(error){console.error('Score comparison read failed:',error.code||'internal');return res.status(500).json({success:false,error:'평균 스코어를 불러오지 못했어요.'});}
 };}

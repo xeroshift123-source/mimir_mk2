@@ -10,7 +10,7 @@ export function overloadTotal(g:Growth,kind:string){return g.equipment.flatMap(e
 export function pyRound(value:number){const lower=Math.floor(value),fraction=value-lower;return fraction===.5?lower+(Math.abs(lower)%2):Math.round(value);}
 /** Port of C:\MIMIR\lib\utils\cp_calculator.dart, using its level-40 tables.
  * Missing equipment/tier data stays unavailable instead of inventing a CP. */
-export function level40Cp(g:Growth,assumeCube15=true):number|null{
+function level40Stats(g:Growth,assumeCube15:boolean){
  if(g.dataComplete===false)return null;
  if(g.equipment.length!==4||g.equipment.some(e=>(!e.options.length&&(e.tier??0)<10)||e.options.some(o=>!o.tier||o.tier<1||o.tier>15)))return null;
  const role=g.nikke.type==='DEF'?'Defender':g.nikke.type==='SUP'?'Supporter':'Attacker';
@@ -35,6 +35,25 @@ export function level40Cp(g:Growth,assumeCube15=true):number|null{
   const limitBreak=Math.floor((baseStats[key]*(100+2*g.grade)+100*perGrade[key]*g.grade)/100);
   final[key]=Math.floor((limitBreak+bond[key]+consoleStats[key])*(100+2*g.core)/100+equip[key]+col[key]+(cube?.[key]??0));
  }
+ return {final,cube,cubeLevel,col,grade,baseAttack:base.ATK,bondAttack:bond.ATK,consoleAttack:consoleStats.ATK,equipAttack:equip.ATK};
+}
+export function level40AttackFormula(g:Growth){
+ const stats=level40Stats(g,false);
+ if(!stats)return null;
+ const {baseAttack,bondAttack,consoleAttack,equipAttack,col,cube,final}=stats;
+ const lb=Math.floor(baseAttack*(100+2*g.grade)/100+20*g.grade);
+ return {value:final.ATK,lines:[
+  `돌파 적용 = ⌊${baseAttack} × ${100+2*g.grade}% + ${20*g.grade}⌋ = ${lb}`,
+  `(돌파 적용 ${lb} + 호감도 ${bondAttack} + 기업 콘솔 ${consoleAttack}) × 코어 배율 ${100+2*g.core}%`,
+  `+ 장비 ${Number(equipAttack.toFixed(2))} + 소장품 ${col.ATK} + 큐브 ${cube?.ATK??0}`,
+  `소수점 버림 = ${final.ATK.toLocaleString('ko-KR')}`
+ ]};
+}
+export function level40Attack(g:Growth){return level40Stats(g,false)?.final.ATK??null;}
+export function level40Cp(g:Growth,assumeCube15=true):number|null{
+ const stats=level40Stats(g,assumeCube15);
+ if(!stats)return null;
+ const {final,cube,cubeLevel,col,grade}=stats;
  const overloadValue=g.equipment.flatMap(e=>e.options).reduce((sum,o)=>sum+pyRound((o.name.replace(/\s/g,'').includes('우월코드')?82.8:69)*o.tier!),0);
  const cubeCoef=cube?cube.s1+cube.s2+(cubeLevel>=5?4:0):0;
  // Legacy conversion retained pending the actual per-level cube/collection coefficient tables.
