@@ -1,5 +1,5 @@
 export type Mode = 'solo' | 'union';
-export interface Nikke { id: string; name: string; imageUrl: string; burst: string; element: string; weaponType: string; company: string; ability: string[]; coolTime: number; rank: string; type: string; blablaNameCode?: number; isTemporary?: boolean }
+export interface Nikke { id: string; name: string; imageUrl: string; burst: string | null; element: string; weaponType: string; company: string; ability: string[]; coolTime: number | null; rank: string; type: string; blablaNameCode?: number; isTemporary?: boolean }
 export interface Deck { type: Mode; squads: (string | null)[][]; names: string[]; elements: string[]; weakness: string; candidates: string[]; hasCandidate?: boolean }
 export const elements: Record<string,string> = {Electric:'전격',Iron:'철갑',Fire:'작열',Water:'수냉',Wind:'풍압'};
 export function emptyDeck(type: Mode): Deck { const count=type==='solo'?5:3; return {type,squads:Array.from({length:count},()=>Array(5).fill(null)),names:Array.from({length:count},(_,i)=>`스쿼드 ${i+1}`),elements:Array(count).fill('전격'),weakness:'Water',candidates:[],hasCandidate:false}; }

@@ -47,7 +47,7 @@ export function mountNikkeCatalogSort(root:HTMLElement,isCurrent:()=>boolean,onC
  return (a:Nikke,b:Nikke)=>{
   const order=select.value;
   const name=()=>a.name.localeCompare(b.name,'ko');
-  if(order==='burst'||order==='coolTime')return Number(a[order])-Number(b[order])||name();
+  if(order==='burst'||order==='coolTime')return Number(a[order]??Infinity)-Number(b[order]??Infinity)||name();
   if(order!=='combat')return name();
   const left=combatByCode.get(a.blablaNameCode??-1),right=combatByCode.get(b.blablaNameCode??-1);
   return Number(right!==undefined)-Number(left!==undefined)||(right??-1)-(left??-1)

@@ -1,6 +1,6 @@
 // Source: C:/MIMIR/lib/data/raid_data.dart. Periods are source records, not live schedules.
 export interface UnionBoss { element:string; name:string; keyword:string[] }
-export interface RaidInfo { id:string; type:'solo'|'union'; seasonName:string; period:string; startsAt?:string; endsAt?:string; completed?:boolean; imagePath:string; bossName?:string; bossElement?:string; weakness?:string; keyword?:string[]; unionBosses?:UnionBoss[] }
+export interface RaidInfo { id:string; type:'solo'|'union'; seasonName:string; period:string; startsAt?:string; endsAt?:string; completed?:boolean; imagePath?:string; bossName?:string; bossElement?:string; weakness?:string; keyword?:string[]; unionBosses?:UnionBoss[] }
 export const raidHistory: RaidInfo[] = [
   {
     "id": "solo-1",
@@ -485,5 +485,19 @@ export const raidHistory: RaidInfo[] = [
         ]
       }
     ]
+  },
+  {
+    // Schedule and codes: https://game.naver.com/lounge/nikke/board/detail/8527225
+    "id": "solo-17",
+    "type": "solo",
+    "seasonName": "SEASON 44",
+    "period": "12/10(목) 12:00 ~ 12/17(목) 4:59",
+    // Image supplied by the user for the season 44 card.
+    "imagePath": "assets/images/raids/nostelgia.png",
+    "bossName": "노스텔지어",
+    "bossElement": "철갑",
+    "weakness": "풍압",
+    "startsAt": "2026-12-10T12:00:00+09:00",
+    "endsAt": "2026-12-17T05:00:00+09:00"
   }
 ];

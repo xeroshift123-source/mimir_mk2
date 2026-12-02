@@ -7,12 +7,12 @@ export function mountCatalogControls(root:HTMLElement){root.addEventListener('cl
 
 const esc=(v:string)=>v.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 export const nikkeImage=(n:Nikke)=>`<img src="/${esc(n.imageUrl)}" alt="" loading="lazy" decoding="async" draggable="false"/>`;
-export const nikkeBadges=(n:Nikke)=>`<span class="original-element"><img src="${elementIcon(n)}" alt="${elements[n.element]}"/></span><span class="original-burst"><img src="${burstIcon(n)}" alt="버스트 ${n.burst==='0'?'ALL':n.burst}"/></span>`;
+export const nikkeBadges=(n:Nikke)=>`<span class="original-element"><img src="${elementIcon(n)}" alt="${elements[n.element]}"/></span>${n.burst===null?'':`<span class="original-burst"><img src="${burstIcon(n)}" alt="버스트 ${n.burst==='0'?'ALL':n.burst}"/></span>`}`;
 
 let pending:Promise<Nikke[]>|undefined;
 export const loadNikkeCatalog=()=>pending??=fetch('/data/nikkes.json').then(r=>{if(!r.ok)throw Error('니케 데이터를 불러오지 못했어요.');return r.json() as Promise<Nikke[]>;}).catch(e=>{pending=undefined;throw e;});
 
 export function catalogTile(n:Nikke,selected:boolean,placement?:string){
  const placed=placement!==undefined;
- return `<article class="nikke-tile ${placed?'placed':''} ${selected?'selected-nikke':''}" data-growth-nikke="${esc(n.id)}"><button class="nikke-add" draggable="false" data-add="${esc(n.id)}" aria-pressed="${selected}" ${placed?'disabled':''} aria-label="${esc(n.name)} 선택"><div class="nikke-portrait">${nikkeImage(n)}${nikkeBadges(n)}<span class="original-name">${esc(n.name)}</span>${placed?`<span class="placed-label"><span aria-hidden="true">▣</span>${esc(placement!)}</span>`:''}${n.isTemporary?'<span class="temporary-label">임시</span>':''}</div><strong>${esc(n.name)}</strong><span class="nikke-meta">${n.weaponType} <span>·</span> ${n.coolTime}초</span></button></article>`;
+ return `<article class="nikke-tile ${placed?'placed':''} ${selected?'selected-nikke':''}" data-growth-nikke="${esc(n.id)}"><button class="nikke-add" draggable="false" data-add="${esc(n.id)}" aria-pressed="${selected}" ${placed?'disabled':''} aria-label="${esc(n.name)} 선택"><div class="nikke-portrait">${nikkeImage(n)}${nikkeBadges(n)}<span class="original-name">${esc(n.name)}</span>${placed?`<span class="placed-label"><span aria-hidden="true">▣</span>${esc(placement!)}</span>`:''}${n.isTemporary?'<span class="temporary-label">임시</span>':''}</div><strong>${esc(n.name)}</strong><span class="nikke-meta">${n.weaponType}${n.coolTime===null?'':` <span>·</span> ${n.coolTime}초`}</span></button></article>`;
 }

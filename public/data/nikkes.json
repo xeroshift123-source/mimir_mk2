@@ -3712,7 +3712,7 @@
   {
     "id": "sky",
     "name": "스카이",
-    "imageUrl": "assets/nikke/sky.png",
+    "imageUrl": "assets/nikke/sky.webp",
     "burst": "1",
     "element": "Iron",
     "weaponType": "SR",
@@ -3728,7 +3728,51 @@
     "squadNum": 0,
     "rank": "SSR",
     "type": "SUP",
-    "isTemporary": true,
+    "isTemporary": false,
     "blablaNameCode": 5188
+  },
+  {
+    "id": "bready_santa_stollen",
+    "name": "브래디 : 산타 슈톨렌",
+    "imageUrl": "assets/nikke/bready_santa_stollen.png",
+    "burst": 2,
+    "element": "Wind",
+    "weaponType": "SR",
+    "company": "Tetra",
+    "ability": [
+         "시전자 기준 공격력"
+        , "시공증"
+        , "힐"
+        , "클래디"
+        , "빵순이"
+        , "버스트 재진입"
+    ],
+    "coolTime": 20,
+    "squadNum": 0,
+    "rank": "SSR",
+    "type": "ATK",
+    "isTemporary": true,
+    "blablaNameCode": 5189
+  },
+  {
+    "id": "quiry_blind_rudolf",
+    "name": "키리 : 블라인드 루돌프",
+    "imageUrl": "assets/nikke/quiry_blind_rudolf.png",
+    "burst": 3,
+    "element": "Wind",
+    "weaponType": "MG",
+    "company": "Elysion",
+    "ability": [
+        "클리"
+        , "클끼리"
+        , "클키리"
+        , "리드루"
+    ],
+    "coolTime": 40,
+    "squadNum": 0,
+    "rank": "SSR",
+    "type": "ATK",
+    "isTemporary": true,
+    "blablaNameCode": 5190
   }
 ]

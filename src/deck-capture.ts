@@ -9,7 +9,7 @@ export async function captureDeck(deck:Deck,catalog:Nikke[],raid?:RaidInfo):Prom
  if(!rows.length&&!deck.candidates.length)throw Error('먼저 니케를 편성하거나 후보에 추가해 주세요.');
  const ids=[...new Set([...rows.flatMap(r=>r.slots),...deck.candidates].filter((id):id is string=>!!id))];
  const sources=new Set<string>();
- for(const id of ids){const n=byId.get(id);if(!n)throw Error('니케 정보를 찾지 못했어요.');sources.add(`/${n.imageUrl}`);sources.add(elementIcon(n));sources.add(burstIcon(n));}
+ for(const id of ids){const n=byId.get(id);if(!n)throw Error('니케 정보를 찾지 못했어요.');sources.add(`/${n.imageUrl}`);sources.add(elementIcon(n));if(n.burst!==null)sources.add(burstIcon(n));}
  if(deck.type==='union')for(const row of rows){const code=Object.entries(elements).find(([,label])=>label===deck.elements[row.index])?.[0]??'Electric';sources.add('/assets/icons/elements/icon-elements-'+code+'.webp');}
  const images=new Map<string,HTMLImageElement>();
  await Promise.all([...sources].map(async src=>{const img=new Image();img.src=src;try{await img.decode();}catch{throw Error('카드 이미지 또는 아이콘을 불러오지 못했어요. 다시 시도해 주세요.');}images.set(src,img);}));
@@ -36,7 +36,7 @@ export async function captureDeck(deck:Deck,catalog:Nikke[],raid?:RaidInfo):Prom
   const top=ctx!.createLinearGradient(0,y,0,y+48);top.addColorStop(0,'#0000008a');top.addColorStop(1,'#00000000');ctx!.fillStyle=top;ctx!.fillRect(x,y,cardW,48);
   const bottom=ctx!.createLinearGradient(0,y+cardH-44,0,y+cardH);bottom.addColorStop(0,'#00000000');bottom.addColorStop(1,'#0000008a');ctx!.fillStyle=bottom;ctx!.fillRect(x,y+cardH-44,cardW,44);
   box(x+7,y+7,31,31,'#00000053',undefined,16);ctx!.drawImage(images.get(elementIcon(n))!,x+10,y+10,25,25);
-  box(x+cardW-38,y+7,31,31,'#00000088',undefined,5);ctx!.drawImage(images.get(burstIcon(n))!,x+cardW-35,y+10,25,25);
+  if(n.burst!==null){box(x+cardW-38,y+7,31,31,'#00000088',undefined,5);ctx!.drawImage(images.get(burstIcon(n))!,x+cardW-35,y+10,25,25);}
   ctx!.shadowColor='#000';ctx!.shadowBlur=2;ctx!.shadowOffsetY=1;fit(n.name,x+6,y+cardH-10,cardW-12,18.5,'#ffffff',true);ctx!.restore();
  }
  function panel(title:string,slots:(string|null)[],y:number,index:number,candidate=false,panelHeight=rowHeight){
