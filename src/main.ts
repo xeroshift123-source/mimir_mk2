@@ -135,9 +135,24 @@ raidCard.addEventListener('open-raid-library',event=>{
 let routeVersion=0;
 async function route(){
  const version=++routeVersion;
+ // Hash navigation creates a history entry. Normalize that entry so Back can
+ // still return to the original shared profile.
+ if(location.pathname.startsWith('/profile/')&&location.href.includes('#'))
+  history.replaceState(history.state,'','/'+(location.hash||'#'));
  const match=location.hash.match(/^#\/builder\/(solo|union)(?:\?(.*))?$/);
  const library=/^#\/library(?:\?.*)?$/.test(location.hash);
- const profile=location.hash==='#/my-nikke';
+ const sharedProfile=(!location.hash&&location.pathname.match(/^\/profile\/([^/]+)\/?$/)?.[1])||undefined;
+ const directProfile=location.pathname.startsWith('/profile/');
+ const robots=document.querySelector<HTMLMetaElement>('meta[data-profile-robots]');
+ if(!directProfile)robots?.remove();
+ else if(!robots){
+  const tag=document.createElement('meta');
+  tag.name='robots';
+  tag.content='noindex, nofollow';
+  tag.dataset.profileRobots='';
+  document.head.append(tag);
+ }
+ const profile=!!sharedProfile||location.hash==='#/my-nikke';
  const accountPage=location.hash==='#/account';
  const union=location.hash==='#/union';
  const calculators=location.hash==='#/calculators';
@@ -190,9 +205,9 @@ async function route(){
   const {mountLegal}=await import('./legal');if(version===routeVersion)mountLegal(root,legal);
  }else if(profile){
   const root=document.createElement('main');root.id='my-nikke-root';root.innerHTML=`<p class="my-loading">${loadingMarkup("계정 정보를 불러오는 중…")}</p>`;homeMain.after(root);
-  document.title='내 니케 정보 — MIMIR';
+  document.title=sharedProfile?'공유 육성 프로필 — MIMIR':'내 니케 정보 — MIMIR';
   const {mountMyNikke}=await import('./my-nikke');
-  if(version===routeVersion)await mountMyNikke(root,()=>version===routeVersion);
+  if(version===routeVersion)await mountMyNikke(root,()=>version===routeVersion,sharedProfile);
  }else if(match){
   const root=document.createElement('main');root.id='builder-root';root.innerHTML=loadingMarkup('화면을 불러오는 중…');homeMain.after(root);
   document.title='레이드 덱 빌더 — MIMIR';
@@ -204,6 +219,13 @@ async function route(){
  }else{document.title='MIMIR — 니케 덱 빌딩 도우미';}
  if(match||library||profile||accountPage||union||calculators||entertainment||legal||!location.hash)window.scrollTo(0,0);
 }
-window.addEventListener('hashchange',()=>void route());
-void route();
+let lastNavigationUrl='';
+function routeOnNavigation(){
+ if(location.href===lastNavigationUrl)return;
+ void route();
+ lastNavigationUrl=location.href;
+}
+window.addEventListener('hashchange',routeOnNavigation);
+window.addEventListener('popstate',routeOnNavigation);
+routeOnNavigation();
 

@@ -44,6 +44,9 @@ async function refreshAchievements(uid:string){
   if(auth.currentUser?.uid===uid)document.dispatchEvent(new CustomEvent('mimir-badges-changed'));
  }catch(error){console.warn('업적 뱃지 갱신:',(error as Error).message);}
 }
+export async function firebaseProfileShareSettings(openId:string,action:string):Promise<{shareId:string|null}>{
+ return (await callFunction('mimirProfileSharing',{openId,action})).data as {shareId:string|null};
+}
 async function session():Promise<AccountSession>{
  await auth.authStateReady();resetScope();const user=auth.currentUser;
  if(!user)return {configured:true,user:null,accounts:[]};
@@ -85,7 +88,7 @@ async function syncCommander(id:string,uid:string,initial:LegacyRecord,showGrowt
   stop?.();
  }
 }
-async function profile(id:string,refresh=false,onGrowth?:(profile:AccountProfile)=>void):Promise<AccountProfile>{
+async function profile(id:string,refresh=false,onGrowth?:(profile:AccountProfile)=>void,isCurrent=()=>true):Promise<AccountProfile>{
  const user=requireUser();
  if(!commanders.has(id))await session();
  const ids=linkedIds(userData);
@@ -94,10 +97,12 @@ async function profile(id:string,refresh=false,onGrowth?:(profile:AccountProfile
  let commander=commanders.get(id)!;
  if(refresh){
   const showGrowth=onGrowth&&((data:LegacyRecord)=>{
+   if(!isCurrent())return;
    commanders.set(id,data);
-   onGrowth(savedProfile(linkedAccount(id,data,selected),data,{status:'running'}));
+   onGrowth({...savedProfile(linkedAccount(id,data,selected),data,{status:'running'}),coopSyncId:data.scoreSyncId});
   });
   commander=await syncCommander(id,user.uid,commander,showGrowth);
+  if(!isCurrent())throw Error('새 갱신으로 교체됐어요.');
   commanders.set(id,commander);
   void refreshAchievements(user.uid);
  }
@@ -113,22 +118,33 @@ async function profile(id:string,refresh=false,onGrowth?:(profile:AccountProfile
   }
  }
  if(auth.currentUser?.uid!==user.uid)throw Error('로그인 계정이 변경되었어요.');
+ if(!isCurrent())throw Error('새 갱신으로 교체됐어요.');
  if(refresh&&commander.scoreSyncId&&result.data?.syncId&&commander.scoreSyncId!==result.data.syncId){
   const snapshot=await getDoc(doc(db,'commanders',id)),latest=snapshot.data();
   if(auth.currentUser?.uid!==user.uid)throw Error('로그인 계정이 변경되었어요.');
   if(!latest||latest.scoreSyncId!==result.data.syncId)throw Error('지휘관 정보가 다시 갱신됐어요. 저장된 정보를 다시 확인해 주세요.');
+  if(!isCurrent())throw Error('새 갱신으로 교체됐어요.');
   commander=latest;
   commanders.set(id,commander);
  }
  const value=savedProfile(linkedAccount(id,commander,selected),commander,result.data??{});
  if(comparisons?.bufferRanks)value.bufferRanks=comparisons.bufferRanks;
- if(comparisons?.coopScores)value.coopScores=comparisons.coopScores;
+ if(comparisons?.coopScores&&comparisons.syncId===commander.scoreSyncId){
+  value.coopSyncId=comparisons.syncId;
+  value.coopScores=comparisons.coopScores;
+  value.coopErrors=comparisons.coopErrors;
+ }
  if(result.scoreError)value.scoreError=result.scoreError;
  if(!comparisons)value.comparisonUnavailable=true;
  profiles.set(id,value);return value;
 }
-export async function refreshFirebaseProfile(id:string,onGrowth:(profile:AccountProfile)=>void){
- try{await auth.authStateReady();return await profile(id,true,onGrowth);}
+export async function readCoopResults(profile:AccountProfile){
+ const comparison=await callFunction('getMimirScoreComparisons',{openId:profile.account.id});
+ if(comparison.syncId!==profile.coopSyncId||!comparison.coopScores)return null;
+ return {...profile,coopScores:comparison.coopScores,coopErrors:comparison.coopErrors};
+}
+export async function refreshFirebaseProfile(id:string,onGrowth:(profile:AccountProfile)=>void,isCurrent=()=>true){
+ try{await auth.authStateReady();return await profile(id,true,onGrowth,isCurrent);}
  catch(error){throw friendly(error);}
 }
 export function firebaseCommanderCharacters(id:string):RawCharacter[]{
@@ -212,4 +228,3 @@ export async function firebaseApi(path:string,body?:any):Promise<any>{
 
 export const calculateFirebaseTimeline=(body:unknown)=>callFunction('calculateMimirTimeline',body);
 
-export const firebaseCoopScore=(openId:string,code:number)=>callFunction('calculateMimirTimeline/coop-score',{openId,team:[code]});

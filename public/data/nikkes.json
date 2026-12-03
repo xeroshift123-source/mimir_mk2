@@ -554,7 +554,7 @@
     "squadNum": 0,
     "rank": "SR",
     "type": "SUP",
-    "isTemporary": true,
+    "isTemporary": false,
     "blablaNameCode": 3019
   },
   {
@@ -3357,7 +3357,7 @@
     "id": "avista",
     "name": "아비스타",
     "imageUrl": "assets/nikke/avista.webp",
-    "burst": "2",
+    "burst": "1",
     "element": "Electric",
     "weaponType": "MG",
     "company": "Tetra",

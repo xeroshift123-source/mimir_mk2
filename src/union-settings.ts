@@ -35,20 +35,24 @@ export async function mountUnionSettings(root:HTMLElement,account:{id:string;nic
    status.append(' ',retry);
   }
  };
- form.onchange=()=>{button.disabled=average.checked===saved.average&&individual.checked===saved.individual;};
+ form.onchange=()=>{
+  button.disabled=average.checked===saved.average&&individual.checked===saved.individual;
+  status.textContent='';
+ };
  form.onsubmit=async event=>{
   event.preventDefault();
   if(fieldset.disabled||button.disabled)return;
+  const settings={average:average.checked,individual:individual.checked};
   fieldset.disabled=true;
-  status.textContent='저장 중…';
+  button.disabled=true;
+  status.textContent='저장했어요.';
   try{
-   const settings={average:average.checked,individual:individual.checked};
    const {data}=await api<{data:Settings}>('/union/settings',{openId:account.id,settings});
-   document.dispatchEvent(new Event('mimir-union-settings-changed'));
    setSaved(data);
-   status.textContent='저장했어요.';
+   document.dispatchEvent(new Event('mimir-union-settings-changed'));
   }catch{
-   status.textContent='저장 결과를 확인하지 못했어요. 다시 시도해 주세요.';
+   setSaved(saved);
+   status.textContent='저장을 확인하지 못해 이전 설정으로 되돌렸어요. 다시 시도해 주세요.';
   }finally{fieldset.disabled=false;}
  };
  await load();

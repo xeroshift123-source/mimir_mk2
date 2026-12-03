@@ -82,9 +82,12 @@ function createHandler({db,verifyIdToken}){return async(req,res)=>{
    },now);
    return [key,{rank,sampleCount,topPercent}];
   }));
-  const coopScores={};
+  const coopScores={},coopErrors={};
   for(const [i,code] of coopCodes.entries()){
    const entry=samples[targets.length+elementKeys.length+i].data();
+   if(!entry)continue;
+   if(entry.syncId?entry.syncId!==profile?.scoreSyncId:!(entry.updatedAt>=updatedAtMs))continue;
+   if(entry.error){coopErrors[code]=entry.error;continue;}
    if(entry?.result?.duration===120&&Number.isFinite(entry.result.score)&&Number.isFinite(entry.updatedAt))
    {
     const distribution=samples[targets.length+elementKeys.length+coopCodes.length+i].data();
@@ -103,8 +106,8 @@ function createHandler({db,verifyIdToken}){return async(req,res)=>{
     }
    }
   }
-  return res.status(200).json({success:true,bufferRanks,coopScores,syncId:snapshot?.syncId??null,elementRanks,
+  return res.status(200).json({success:true,bufferRanks,coopScores,coopErrors,syncId:snapshot?.syncId??null,elementRanks,
    data:Object.fromEntries(targets.map(([key,target],i)=>[key,comparison(target,samples[i].data(),results[key],now)]))});
  }catch(error){console.error('Score comparison read failed:',error.code||'internal');return res.status(500).json({success:false,error:'평균 스코어를 불러오지 못했어요.'});}
 };}
-module.exports={comparison,createHandler};
+module.exports={comparison,coopStanding,createHandler};

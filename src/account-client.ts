@@ -1,3 +1,4 @@
+import coopTargets from '../firebase-functions/coop-targets.json';
 import {mountUnionSettings} from './union-settings';
 import {loadingMarkup} from './loading';
 import {clearProfileCache,pruneProfileCache,readProfileCache,writeProfileCache,type ProfileSnapshot} from './account-profile-cache';
@@ -81,8 +82,27 @@ export async function waitForAccountAuth(){
  await restoredAuth;
  if(accountAuthPending)await accountReady;
 }
+export function awaitingCoopScore(profile:AccountProfile|null,code:number){
+ return !!profile?.coopSyncId&&Date.now()-Date.parse(profile.account.updatedAt)<10*60000
+  &&!profile.coopScores?.[code]&&!profile.coopErrors?.[code];
+}
+let coopTimer:ReturnType<typeof setTimeout>|undefined;
 function acceptProfile(profile:AccountProfile){
+ clearTimeout(coopTimer);
  accountProfile=profile;
+ if(profile.coopSyncId&&profile.profile.characters.some(c=>Object.hasOwn(coopTargets,c.name_code)&&awaitingCoopScore(profile,c.name_code))){
+  const revision=sessionRevision;
+  const schedule=()=>{coopTimer=setTimeout(async()=>{
+   if(accountProfile!==profile||sessionRevision!==revision)return;
+   try{
+    const next=await (await import('./firebase-client')).readCoopResults(profile);
+    if(accountProfile!==profile||sessionRevision!==revision||!next)return;
+    acceptProfile(next);
+    document.dispatchEvent(new CustomEvent('mimir-account-profile-changed',{detail:currentProfileSnapshot()}));
+   }catch{if(accountProfile===profile&&sessionRevision===revision&&Date.now()-Date.parse(profile.account.updatedAt)<10*60000)schedule();}
+  },20000);};
+  schedule();
+ }
  profileCheckedAt=Date.now();
  const uid=accountSession.user?.id;
  if(uid&&usesFirebase&&!isTestAccount()&&!scoreCalculationPending(profile)){
@@ -169,40 +189,54 @@ export async function refreshAccount(){
  if(refreshRequest)return refreshRequest;
  const account=selectedAccount(accountSession);
  if(!sessionVerified||!account)return;
- const revision=sessionRevision;
- ++profileReadVersion;
+ const revision=sessionRevision,version=++profileReadVersion;
  profileRequest=undefined;
+ const current=()=>revision===sessionRevision&&version===profileReadVersion&&selectedAccount(accountSession)?.id===account.id;
  const notify=(snapshot:ProfileSnapshot|null=null)=>document.dispatchEvent(new CustomEvent('mimir-account-profile-changed',{detail:snapshot}));
+ let resolveGrowth!:()=>void,rejectGrowth!:(error:unknown)=>void;
+ const growthDone=new Promise<void>((resolve,reject)=>{resolveGrowth=resolve;rejectGrowth=reject;});
+ refreshRequest=growthDone;
+ const release=()=>{if(refreshRequest===growthDone)refreshRequest=undefined;};
  const apply=(profile:AccountProfile)=>{
-  if(revision!==sessionRevision)return;
+  if(!current())return;
   acceptProfile(profile);
   accountSession={...accountSession,accounts:accountSession.accounts.map(item=>item.id===account.id?profile.account:item)};
   accountError='';
   notify(currentProfileSnapshot());
  };
+ const growthSaved=(profile:AccountProfile)=>{release();apply(profile);resolveGrowth();};
  const refresh=async()=>{
-  let latestGrowth:AccountProfile|undefined;
+  let growthCommitted=false;
   try{
    const profile=usesFirebase&&!isTestAccount()
-    ?await (await import('./firebase-client')).refreshFirebaseProfile(account.id,growth=>{latestGrowth=growth;apply(growth);})
+    ?await (await import('./firebase-client')).refreshFirebaseProfile(account.id,growth=>{
+      growthCommitted=true;
+      growthSaved(growth);
+     },current)
     :await api<AccountProfile>('/accounts/'+encodeURIComponent(account.id)+'/refresh',{});
-   if(scoreCalculationPending(profile)){
-    // A concurrent sync can still own the current score snapshot.
-    profile.scoreError='스코어가 아직 계산 중이에요. 잠시 후 저장된 점수를 확인해 주세요.';
-   }else if(profile.scoreStatus==='failed'){
-    profile.scoreError='미미르 스코어를 계산하지 못했어요.';
-   }
-   apply(profile);
+   if(profile.scoreStatus==='failed')profile.scoreError='미미르 스코어를 계산하지 못했어요.';
+   if(growthCommitted){
+    // The independent co-op reader can finish while the 400-level result is in flight.
+    const previous=accountProfile;
+    if(previous?.coopSyncId&&previous.coopSyncId===profile.coopSyncId){
+     profile.coopScores={...previous.coopScores,...profile.coopScores};
+     profile.coopErrors={...previous.coopErrors,...profile.coopErrors};
+    }
+    apply(profile);
+   }else growthSaved(profile);
   }catch(error){
-   if(latestGrowth)apply({...latestGrowth,scoreStatus:'error',scoreError:error instanceof Error?error.message:'스코어를 불러오지 못했어요.'});
-   throw error;
-  }finally{
-   if(revision===sessionRevision){refreshRequest=undefined;notify();}
+   release();
+   if(growthCommitted){
+    if(current()&&accountProfile)apply({...accountProfile,scoreStatus:'error',scoreError:'육성 정보가 저장됐어요. 점수 결과를 불러오지 못했어요.'});
+   }else{
+    if(current())notify();
+    rejectGrowth(error);
+   }
   }
  };
- refreshRequest=refresh();
  notify();
- return refreshRequest;
+ void refresh();
+ return growthDone;
 }
 function clearSession(){
  ++sessionRevision;
@@ -239,10 +273,12 @@ export function mountAccountPage(root:HTMLElement){
 function mountAccountContent(dialog:HTMLElement,page:boolean){
  let settings:HTMLElement|undefined;
  let settingsKey='';
+ let shareSection:HTMLElement|undefined;
  function placeUnionSettings(){
   const account=selectedAccount(accountSession);
   if(!page||!accountSession.user||!account||!usesFirebase||isTestAccount()){
    settings=undefined;
+   shareSection=undefined;
    return;
   }
   const key=JSON.stringify([accountSession.user.id,account.id]);
@@ -251,10 +287,18 @@ function mountAccountContent(dialog:HTMLElement,page:boolean){
    settingsKey=key;
    settings=document.createElement('section');
    settings.className='union-settings';
+   shareSection=document.createElement('section');
+   shareSection.className='union-settings profile-sharing-settings';
 
   }
   const section=settings!;
   dialog.querySelector('.account-withdraw')?.before(section);
+  if(shareSection){
+   const share=shareSection;
+   section.before(share);
+   share.inert=busy;
+   if(create)void import('./profile-sharing').then(({mountProfileShareSettings})=>mountProfileShareSettings(share,account));
+  }
   section.inert=busy;
   if(create)void mountUnionSettings(section,account,api);
  }

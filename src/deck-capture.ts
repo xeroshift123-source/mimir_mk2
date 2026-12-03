@@ -49,14 +49,14 @@ export async function captureDeck(deck:Deck,catalog:Nikke[],raid?:RaidInfo):Prom
   if(!candidate){
    const weakness=deck.type==='solo'?deck.weakness:Object.entries(elements).find(([,v])=>v===deck.elements[index])?.[0]??'Electric';
    const ns=slots.filter((id):id is string=>!!id).map(id=>byId.get(id)!);const traits=squadTraits(ns,weakness,raidKeywords(index));
-   const badge=(label:string,x:number,on:boolean,blue=false)=>{const color=blue?'#2196f3':'#4caf50';box(x,y+77,84,40,on?(blue?'#2196f31f':'#4caf501f'):'#ffffff03',on?color+'cc':'#ffffff29',12);ctx!.save();ctx!.textAlign='center';ctx!.textBaseline='middle';text(label,x+42,y+97,18,on?'#fff':'#ffffffb3');ctx!.restore();};
+   const badge=(label:string,x:number,on:boolean,blue=false)=>{const color=blue?'#2196f3':'#4caf50';box(x,y+77,84,40,on?(blue?'#2196f31f':'#4caf501f'):'#ffffff03',on?color+'cc':'#ffffff29',blue?12:6);ctx!.save();ctx!.textAlign='center';ctx!.textBaseline='middle';text(label,x+42,y+(blue?97:99),18,on?'#fff':'#ffffffb3');ctx!.restore();};
    badge('속성저지',outer+22,traits.weakness);badge(traits.cooldownLabel,outer+118,traits.cooldown,traits.cooldownLabel==='풀버연장');
    ctx!.strokeStyle='#ffffff1f';ctx!.beginPath();ctx!.moveTo(outer+22,y+128);ctx!.lineTo(outer+202,y+128);ctx!.stroke();
    let tx=outer+22,ty=y+139;
    for(const tag of traits.tags){ctx!.font=`700 18px ${font}`;const w=ctx!.measureText(tag).width+20;if(tx+w>outer+202){tx=outer+22;ty+=48;}if(traits.specialTags.includes(tag)){
     const gradient=ctx!.createLinearGradient(tx,ty,tx+w,ty+40);['#d4a5ff','#80ffea','#b185db','#ff9cee','#8a2be2'].forEach((color,i)=>gradient.addColorStop(i/4,color));
-    box(tx,ty,w,40,'#11141b',undefined,12);ctx!.strokeStyle=gradient;ctx!.lineWidth=2.4;ctx!.stroke();text(tag,tx+10,ty+28,18,'#ffffff');
-   }else{box(tx,ty,w,40,'#ffa0001f','#ffa000cc',12);text(tag,tx+10,ty+28,18,'#ffc107');}tx+=w+8;}
+    box(tx,ty,w,40,'#11141b',undefined,6);ctx!.strokeStyle=gradient;ctx!.lineWidth=2.4;ctx!.stroke();text(tag,tx+10,ty+28,18,'#ffffff');
+   }else{box(tx,ty,w,40,'#ffa0001f','#ffa000cc',6);text(tag,tx+10,ty+28,18,'#ffc107');}tx+=w+8;}
    ctx!.save();ctx!.setLineDash([6,6]);ctx!.strokeStyle='#ffffff2e';ctx!.beginPath();ctx!.moveTo(outer+219,y+18);ctx!.lineTo(outer+219,y+h-18);ctx!.stroke();ctx!.restore();
   }
   const drawSlots=candidate?slots:Array.from({length:5},(_,i)=>slots[i]??null);

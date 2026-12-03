@@ -4,8 +4,26 @@ const admin=require('firebase-admin');
 const {getFirestore}=require('firebase-admin/firestore');
 const {getAuth}=require('firebase-admin/auth');
 const {createHandler}=require('./comparisons');
+const {createProfileSharingHandler}=require('./profile-sharing');
 admin.initializeApp();
+exports.mimirProfileSharing=functions.runWith({timeoutSeconds:30,memory:'512MB'}).https.onRequest(createProfileSharingHandler({db:getFirestore('mimirdb'),verifyIdToken:token=>getAuth().verifyIdToken(token)}));
 exports.getMimirScoreComparisons=functions.runWith({timeoutSeconds:60,memory:'512MB'}).https.onRequest(createHandler({db:getFirestore('mimirdb'),verifyIdToken:token=>getAuth().verifyIdToken(token)}));
+
+// The legacy profile sync writes this pending snapshot atomically with the commander.
+const {onDocumentWritten}=require('firebase-functions/v2/firestore');
+const {syncCoopScores}=require('./coop-score');
+exports.scoreCoopOnProfileSync=onDocumentWritten({
+ database:'mimirdb',document:'nikke_score_results/{openId}',timeoutSeconds:540,
+ retry:true,maxInstances:2,concurrency:1,secrets:['DILDORO_API_KEY'],
+},async event=>{
+ const after=event.data?.after.data();
+ if(after?.status!=='pending'||!after.syncId||event.data.before.get('syncId')===after.syncId)return;
+ if(Date.now()-Date.parse(event.time)>3600000)return;
+ const db=getFirestore('mimirdb'),openId=event.params.openId;
+ const commander=(await db.collection('commanders').doc(openId).get()).data();
+ if(commander?.scoreSyncId!==after.syncId)return;
+ await syncCoopScores(db,openId,commander,process.env.DILDORO_API_KEY);
+});
 
 // Keep population scans off the account and score-tab request paths.
 exports.refreshCoopDistributions=functions.runWith({timeoutSeconds:540,memory:'512MB'}).pubsub.schedule('every 6 hours').onRun(async()=>{

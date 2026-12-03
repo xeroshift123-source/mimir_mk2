@@ -61,3 +61,4 @@
 .account-profile-photo.has-representative-badge > :not(.representative-badge-image) { visibility:hidden; }
 .account-profile-photo.has-representative-badge { background:var(--surface-raised); }
 .account-profile-photo > .representative-badge-image { object-fit:contain; }
+.profile-share-fallback{width:100%;box-sizing:border-box;margin-top:8px;padding:8px;color:var(--text);background:var(--surface)}

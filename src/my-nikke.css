@@ -118,6 +118,7 @@
 .score-breakdown-heading>span{font-size:12px;color:#a4b498}
 .score-breakdown-row{display:grid;grid-template-columns:34px minmax(130px,1fr) minmax(150px,1.4fr);gap:12px;align-items:center;padding:9px 0;border-top:1px solid #ffffff09}
 .score-breakdown-row>img{width:34px;height:44px;object-fit:cover;object-position:top;border-radius:4px}
+.score-breakdown-pending>img{filter:grayscale(1)}
 .score-breakdown-name strong{display:block;font-size:14px;font-weight:500;color:#e2eadb}
 .score-breakdown-name small{display:block;margin-top:5px;font-size:12px;color:#9bae8f}
 .score-breakdown-ranking>div{display:flex;justify-content:space-between;gap:10px;margin-bottom:7px;font-size:13px;color:#d9e5ce}
