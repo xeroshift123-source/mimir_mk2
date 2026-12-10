@@ -3,21 +3,24 @@ const {saveDisplay,saveRepresentative,publicShowcase}=require('./badge-display')
 const {evaluateAchievements}=require('./achievement-badges');
 const {saveWorldcupBadge}=require('./worldcup-badge');
 const {unionMembers,unionSettings}=require('./union-members');
-const {POLICY_HASH,TARGETS}=require('./nikkeScoreAdapter');
+const {scoreTargets:TARGETS,targets:windTargets,scorePolicy,scoreResult,distributionId}=require('./wind-score');
 const {ELEMENTS,elementDamageTotals}=require('./nikkeScoreElements');
 const coopCodes=Object.keys(require('./coop-targets.json'));
 const {bufferPowers}=require('./buffer-power.generated.cjs');
 const DAY_MS=86400000;
+function coopDistributionScores(distribution){
+ return Object.values(distribution?.versions??{}).flat().filter(Number.isFinite);
+}
 function coopStanding(values,value){
  if(values.length<20)return {topPercent:null,rank:null};
  let greater=0,equal=0;
  for(const other of values){if(other>value)greater++;else if(other===value)equal++;}
  return {topPercent:100*(greater+equal/2)/values.length,rank:greater+1};
 }
-function comparison(target,distribution,item,now=Date.now()){
- const valid=distribution?.policyHash===POLICY_HASH&&Number.isFinite(distribution.generatedAtMs)&&distribution.generatedAtMs<=now&&now-distribution.generatedAtMs<DAY_MS;
+function comparison(target,distribution,item,now=Date.now(),policy=scorePolicy(target.nameCode+':'+target.weakness)){
+ const valid=distribution?.policyHash===policy&&Number.isFinite(distribution.generatedAtMs)&&distribution.generatedAtMs<=now&&now-distribution.generatedAtMs<DAY_MS;
  const values=valid&&Array.isArray(distribution.damages)?distribution.damages.filter(n=>Number.isSafeInteger(n)&&n>=0):[];
- const own=item?.status==='complete'&&item.policyHash===POLICY_HASH&&Number.isSafeInteger(item.damage)&&item.damage>=0;
+ const own=item?.status==='complete'&&item.policyHash===policy&&Number.isSafeInteger(item.damage)&&item.damage>=0;
  const sufficient=values.length>=20;
  const greater=own&&sufficient?values.filter(n=>n>item.damage).length:null;
  return {nameCode:target.nameCode,weakness:target.weakness,score:own?item.score:null,sampleCount:values.length,
@@ -64,23 +67,23 @@ function createHandler({db,verifyIdToken}){return async(req,res)=>{
   const [saved,commander,...samples]=await db.getAll(
    db.collection('nikke_score_results').doc(openId),db.collection('commanders').doc(openId),
    ...targets.map(([key])=>distributions.doc(key)),
-   ...elementKeys.map(key=>distributions.doc('element-'+key)),
+   ...elementKeys.map(key=>distributions.doc(distributionId(key))),
    ...coopCodes.map(code=>db.collection('mimir_coop_score_cache/'+openId+'/targets').doc(code)),
    ...coopCodes.map(code=>db.collection('mimir_coop_distributions').doc(code)),
    db.collection('mimir_coop_distributions').doc('buffer-power'));
   const snapshot=saved.data(),profile=commander.data(),now=Date.now();
   const updatedAt=profile?.lastUpdatedAt;
-  const updatedAtMs=updatedAt?.toMillis?.()??Number(updatedAt);
+  const updatedAtMs=updatedAt?.toMillis?.()??(typeof updatedAt==='string'?Date.parse(updatedAt):Number(updatedAt));
   const eligible=profile?.scoreSyncId&&profile.scoreSyncId===snapshot?.syncId
    &&Number.isFinite(updatedAtMs)&&updatedAtMs>=now-30*DAY_MS;
-  const results=eligible?snapshot.results??{}:{};
+
   const totals=elementDamageTotals(snapshot,profile);
   const elementRanks=Object.fromEntries(elementKeys.map((key,i)=>{
    const distribution=samples[targets.length+i].data();
-   const {rank,sampleCount,topPercent}=comparison({},distribution,{
-    status:'complete',policyHash:POLICY_HASH,damage:totals[key]
-   },now);
-   return [key,{rank,sampleCount,topPercent}];
+   const {rank,sampleCount,topPercent,average}=comparison({},distribution,{
+    status:'complete',policyHash:scorePolicy(key),damage:totals[key]
+   },now,scorePolicy(key));
+   return [key,{rank,sampleCount,topPercent,...(key==='wind'?{average,score:Number.isFinite(totals[key])?totals[key]*5/1e8:null}:{})}];
   }));
   const coopScores={},coopErrors={};
   for(const [i,code] of coopCodes.entries()){
@@ -91,7 +94,7 @@ function createHandler({db,verifyIdToken}){return async(req,res)=>{
    if(entry?.result?.duration===120&&Number.isFinite(entry.result.score)&&Number.isFinite(entry.updatedAt))
    {
     const distribution=samples[targets.length+elementKeys.length+coopCodes.length+i].data();
-    const scores=now-distribution?.updatedAt<DAY_MS?distribution.versions?.[entry.result.version]??[]:[];
+    const scores=now-distribution?.updatedAt<DAY_MS?coopDistributionScores(distribution):[];
     const value=entry.result.score;
     const standing=coopStanding(entry.updatedAt>=now-30*DAY_MS?scores:[],value);
     coopScores[code]={score:value,version:entry.result.version,updatedAt:entry.updatedAt,...standing};
@@ -107,7 +110,9 @@ function createHandler({db,verifyIdToken}){return async(req,res)=>{
    }
   }
   return res.status(200).json({success:true,bufferRanks,coopScores,coopErrors,syncId:snapshot?.syncId??null,elementRanks,
-   data:Object.fromEntries(targets.map(([key,target],i)=>[key,comparison(target,samples[i].data(),results[key],now)]))});
+   windScores:Object.fromEntries([...windTargets.keys()].flatMap(key=>{const result=eligible&&scoreResult(snapshot,key);return result?.status==='complete'&&result.policyHash===scorePolicy(key)?[[key,result]]:[];})),
+   windScoresReady:!!snapshot?.syncId&&snapshot.windExtension?.syncId===snapshot.syncId,
+   data:Object.fromEntries(targets.map(([key,target],i)=>[key,comparison(target,samples[i].data(),eligible?scoreResult(snapshot,key):null,now)]))});
  }catch(error){console.error('Score comparison read failed:',error.code||'internal');return res.status(500).json({success:false,error:'평균 스코어를 불러오지 못했어요.'});}
 };}
-module.exports={comparison,coopStanding,createHandler};
+module.exports={comparison,coopDistributionScores,coopStanding,createHandler};

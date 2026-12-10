@@ -1,7 +1,7 @@
 'use strict';
 const {Timestamp,FieldValue}=require('firebase-admin/firestore');
 const {ELEMENTS,elementDamageTotals}=require('./nikkeScoreElements');
-const {POLICY_HASH}=require('./nikkeScoreAdapter');
+const {scorePolicy,distributionId}=require('./wind-score');
 
 const STATIC_LEVEL_BADGES = [
   ['level_400', 400],
@@ -232,7 +232,7 @@ async function evaluateAchievements(db, uid, comparison) {
   const compareScores = ids.length && elements.length;
   const scoreRefs = compareScores ? ids.map(id => db.collection('nikke_score_results').doc(id)) : [];
   const distributionRefs = compareScores
-    ? elements.map(key => db.collection('nikke_score_distributions').doc('element-' + key))
+    ? elements.map(key => db.collection('nikke_score_distributions').doc(distributionId(key)))
     : [];
   const refs = [...profileRefs, ...scoreRefs, ...distributionRefs];
   const [snapshots, decks] = await Promise.all([
@@ -254,7 +254,7 @@ async function evaluateAchievements(db, uid, comparison) {
     for (const [offset, key] of elements.entries()) {
       if (!(totals[key] > 0)) continue;
       const distribution = snapshots[2 * ids.length + offset].data();
-      ranks[key] = comparison({}, distribution, {status: 'complete', policyHash: POLICY_HASH, damage: totals[key]}, now).topPercent;
+      ranks[key] = comparison({}, distribution, {status: 'complete', policyHash: scorePolicy(key), damage: totals[key]}, now, scorePolicy(key)).topPercent;
     }
     elementRanksByCommander.set(openId, ranks);
   }

@@ -1,7 +1,7 @@
 'use strict';
 const {randomBytes}=require('node:crypto');
-const {comparison,coopStanding}=require('./comparisons');
-const {TARGETS,POLICY_HASH}=require('./nikkeScoreAdapter');
+const {comparison,coopDistributionScores,coopStanding}=require('./comparisons');
+const {scoreTargets:TARGETS,scorePolicy,scoreResult,distributionId}=require('./wind-score');
 const {ELEMENTS,elementDamageTotals}=require('./nikkeScoreElements');
 const {bufferPowers}=require('./buffer-power.generated.cjs');
 
@@ -15,7 +15,7 @@ const targets=[...TARGETS];
 const elements=Object.keys(ELEMENTS);
 const coopCodes=Object.keys(require('./coop-targets.json'));
 const distributionPaths=[
- ...[...targets.map(([key])=>key),...elements.map(key=>'element-'+key)].map(key=>'nikke_score_distributions/'+key),
+ ...[...targets.map(([key])=>key),...elements.map(distributionId)].map(key=>'nikke_score_distributions/'+key),
  ...coopCodes.map(code=>'mimir_coop_distributions/'+code),
  'mimir_coop_distributions/buffer-power',
 ];
@@ -109,7 +109,7 @@ async function readProfile(db,shareId,now=Date.now()){
  });
  const totals=elementDamageTotals(snapshot,commander);
  for(const [i,[key,target]] of targets.entries()){
-  const result=current?snapshot.results?.[key]:null;
+  const result=current?scoreResult(snapshot,key):null;
   const saved=result?.status==='complete'&&Number.isFinite(result.score)&&result.score>=0;
   const compared=comparison(target,distributions[i]?.data(),comparable&&saved?result:null,now);
   if(saved)scores[key]={status:'complete',nameCode:target.nameCode,weakness:target.weakness,score:result.score,
@@ -120,7 +120,7 @@ async function readProfile(db,shareId,now=Date.now()){
  for(const [i,key] of elements.entries()){
   if(!Number.isFinite(totals[key]))continue;
   const {sampleCount,average,rank,topPercent}=comparison({},distributions[targets.length+i]?.data(),
-   comparable?{status:'complete',policyHash:POLICY_HASH,damage:totals[key]}:null,now);
+   comparable?{status:'complete',policyHash:scorePolicy(key),damage:totals[key]}:null,now,scorePolicy(key));
   elementScores[key]={score:totals[key]*5/1e8,sampleCount,average,rank,topPercent};
  }
  for(const [i,code] of record.codes.entries()){
@@ -129,7 +129,7 @@ async function readProfile(db,shareId,now=Date.now()){
    ||!Number.isFinite(entry.updatedAt)||typeof result.version!=='string'||!/^[\w.+-]{1,80}$/.test(result.version))continue;
   const distribution=distributions[targets.length+elements.length+coopCodes.indexOf(code)]?.data();
   const recent=distribution?.updatedAt<=now&&now-distribution.updatedAt<86400000&&entry.updatedAt>=now-30*86400000;
-  const values=recent?list(distribution.versions?.[result.version]).filter(Number.isFinite):[];
+  const values=recent?coopDistributionScores(distribution):[];
   coopScores[code]={score:result.score,version:result.version,updatedAt:entry.updatedAt,...coopStanding(values,result.score)};
  }
  const profile=publicGrowth(commander);

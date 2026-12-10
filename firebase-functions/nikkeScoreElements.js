@@ -1,5 +1,5 @@
 'use strict';
-const { TARGETS, POLICY_HASH } = require('./nikkeScoreAdapter');
+const { scoreTargets: TARGETS, scoreResult, scorePolicy } = require('./wind-score');
 const ELEMENTS = { fire: '작열', water: '수냉', wind: '풍압', electric: '전격', iron: '철갑' };
 
 // Unowned targets contribute zero; failed, missing or stale owned results do not
@@ -13,8 +13,8 @@ function elementDamageTotals(snapshot, commander) {
     let sum = 0, valid = true;
     for (const [key, target] of TARGETS) {
       if (target.weakness !== element || !owned.has(target.nameCode)) continue;
-      const r = snapshot.results?.[key];
-      if (r?.status !== 'complete' || r.policyHash !== POLICY_HASH
+      const r = scoreResult(snapshot, key);
+      if (r?.status !== 'complete' || r.policyHash !== scorePolicy(key)
         || !Number.isSafeInteger(r.damage) || r.damage < 0) { valid = false; break; }
       sum += r.damage;
     }

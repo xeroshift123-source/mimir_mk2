@@ -38,7 +38,7 @@ async function coopScore(db,openId,commander,code,key,fetcher=fetch,syncId=null)
  return result;
 }
 const {randomUUID}=require('node:crypto');
-async function calculateGroup(db,weakness,items,key,fetcher){
+async function calculateGroup(db,weakness,items,key,fetcher,{level=40,duration=120}={}){
  const lock=db.collection('nikke_score_state').doc('api_lock'),owner=randomUUID();
  await db.runTransaction(async tx=>{
   if((await tx.get(lock)).data()?.expiresAtMs>Date.now())throw new Error('Score API busy');
@@ -49,7 +49,7 @@ async function calculateGroup(db,weakness,items,key,fetcher){
   let version;
   for(const size of [0,100]){
    const response=await fetcher('https://dildoro.com/api/partner/v1/damage',{method:'POST',redirect:'error',signal:AbortSignal.timeout(60000),
-    headers:{'Content-Type':'application/json','X-Api-Key':key},body:JSON.stringify({level:40,duration:120,weakness,items,boss:{def:31784,core_size:size},burst:{burst_switch_delay:0.1}})});
+    headers:{'Content-Type':'application/json','X-Api-Key':key},body:JSON.stringify({level,duration,weakness,items,boss:{def:31784,core_size:size},burst:{burst_switch_delay:0.1}})});
    if(!response.ok)throw new Error('Partner score request failed');
    const data=await response.json();
    if(!data.calc_version||typeof data.calc_version!=='string'||(version&&version!==data.calc_version)||!Array.isArray(data.items))throw new Error('Invalid score response');
@@ -60,6 +60,7 @@ async function calculateGroup(db,weakness,items,key,fetcher){
   }
   return items.map(item=>{
    const damages=scenarios.map(s=>s.get(item.id)).map(row=>row.error?null:row.damage);
+   if(level===400)return [item.target,damages.every(d=>Number.isSafeInteger(d)&&d>=0)?{damage:Math.round(damages[0]/2+damages[1]/2),version}:null];
    if(damages.some(d=>!Number.isSafeInteger(d)||d<0))return [item.target,{error:'해당 니케의 협전 점수를 계산하지 못했어요.'}];
    return [item.target,{result:{duration:120,version,score:(damages[0]/2+damages[1]/2)*25/1e8}}];
   });
@@ -96,4 +97,4 @@ async function syncCoopScores(db,openId,commander,key,fetcher=fetch){
   await save(await calculateGroup(db,weakness,items,key,fetcher));
  }
 }
-module.exports={coopScore,syncCoopScores};
+module.exports={calculateGroup,coopScore,syncCoopScores};

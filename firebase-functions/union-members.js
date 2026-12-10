@@ -1,7 +1,7 @@
 'use strict';
 
 const {ELEMENTS, elementDamageTotals} = require('./nikkeScoreElements');
-const {POLICY_HASH} = require('./nikkeScoreAdapter');
+const {scorePolicy,distributionId} = require('./wind-score');
 const MIN_PARTICIPANTS = 5;
 const MAX_SCORE_AGE = 30 * 86400000;
 const elementKeys = Object.keys(ELEMENTS);
@@ -134,10 +134,10 @@ async function unionMembers(db, uid, openId, comparison, now = Date.now()) {
  const publicTotals = roster.filter(member => member.individual).map(member => totals.get(member.id));
  const eligible = elementKeys.filter((key,i) => counts[i].length >= MIN_PARTICIPANTS ||
   publicTotals.some(total => total?.[key] !== undefined));
- const samples = eligible.length ? await db.getAll(...eligible.map(key => distributions.doc('element-'+key))) : [];
+ const samples = eligible.length ? await db.getAll(...eligible.map(key => distributions.doc(distributionId(key)))) : [];
  const samplesByKey = new Map(samples.map(doc => [doc.id, doc.data()]));
- const topPercentFor = (key,damage) => comparison({},samplesByKey.get('element-'+key),
-  {status:'complete',policyHash:POLICY_HASH,damage},now).topPercent;
+ const topPercentFor = (key,damage) => comparison({},samplesByKey.get(distributionId(key)),
+  {status:'complete',policyHash:scorePolicy(key),damage},now,scorePolicy(key)).topPercent;
  const elements = Object.fromEntries(elementKeys.map((key,i) => {
   const values = counts[i], count = values.length;
   if (count < MIN_PARTICIPANTS) return [key,{count,average:null,topPercent:null}];

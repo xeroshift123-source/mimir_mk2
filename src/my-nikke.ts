@@ -168,23 +168,26 @@ export async function mountMyNikke(root:HTMLElement,isCurrent:()=>boolean,shared
  grip.addEventListener('pointermove',e=>{if(!resizing||resizing.pointer!==e.pointerId)return;detailSheet.style.height=Math.max(window.innerHeight*.5,Math.min(window.innerHeight*.95,resizing.height+resizing.y-e.clientY))+'px';});
  grip.addEventListener('pointerup',()=>{resizing=null;});grip.addEventListener('pointercancel',()=>{resizing=null;});
  const connect=()=>root.dispatchEvent(new CustomEvent('mimir-sync',{bubbles:true}));
- const pendingScoreIds=['bready_santa_stollen','quiry_blind_rudolf'];
  function scoreBreakdown(code:string){
 
-  const rows=demo?roster.filter(g=>g.nikke.element===code).map((g,i)=>({nikke:g.nikke,average:280-i*19.7,score:g.score,topPercent:g.score===null?null:[12,42,67,85][i%4],sampleCount:null as number|null,rank:null,owned:true})):
+  const rows=demo?roster.filter(g=>g.nikke.element===code).map((g,i)=>({nikke:g.nikke,average:(280-i*19.7) as number|null,score:g.score,topPercent:g.score===null?null:[12,42,67,85][i%4],sampleCount:null as number|null,rank:null,owned:true})):
    Object.values(account?.nikkeComparisons??{}).filter(c=>c.weakness===code.toLowerCase()).flatMap(c=>{const nikke=catalog.find(n=>n.blablaNameCode===c.nameCode);return nikke?[{nikke,average:c.average,score:c.score,topPercent:c.topPercent,rank:c.rank,sampleCount:c.sampleCount,owned:!!account?.profile.characters.some(n=>n.name_code===c.nameCode)}]:[];});
-  const rankedRows=rows.filter(row=>!pendingScoreIds.includes(row.nikke.id));
-  const pendingRows=code==='Wind'?pendingScoreIds.map(id=>{
-   const nikke=catalog.find(item=>item.id===id);
-   return nikke?'<div class="score-breakdown-row score-breakdown-pending"><img src="/'+esc(nikke.imageUrl)+'" alt="" loading="lazy"/><div class="score-breakdown-name"><strong>'+esc(nikke.name)+'</strong></div><div class="score-breakdown-ranking">준비중</div></div>':'';
-  }).join(''):'';
-  const hasAverage=rankedRows.some(row=>row.average!==null);
-  rankedRows.sort((a,b)=>hasAverage?(b.average??-Infinity)-(a.average??-Infinity)||a.nikke.name.localeCompare(b.nikke.name,'ko'):(b.score??-Infinity)-(a.score??-Infinity)||a.nikke.name.localeCompare(b.nikke.name,'ko'));
-  return '<div class="score-breakdown-inner"><div class="score-breakdown-heading"><strong>'+elements[code]+' 니케</strong><span>'+ (hasAverage?'전체 평균 높은순':'내 점수 높은순')+(demo?' · 예시':'')+'</span></div>'+ (rankedRows.length?rankedRows.map(row=>{
+  if(!demo&&code==='Wind'){
+   for(const nameCode of [5189,5190]){
+    const nikke=catalog.find(item=>item.blablaNameCode===nameCode);
+    if(nikke&&!rows.some(row=>row.nikke.id===nikke.id))rows.push({
+     nikke,average:null,score:null,topPercent:null,rank:null,sampleCount:0,
+     owned:!!account?.profile.characters.some(character=>character.name_code===nameCode),
+    });
+   }
+  }
+  const hasAverage=rows.some(row=>row.average!==null);
+  rows.sort((a,b)=>hasAverage?(b.average??-Infinity)-(a.average??-Infinity)||a.nikke.name.localeCompare(b.nikke.name,'ko'):(b.score??-Infinity)-(a.score??-Infinity)||a.nikke.name.localeCompare(b.nikke.name,'ko'));
+  return '<div class="score-breakdown-inner"><div class="score-breakdown-heading"><strong>'+elements[code]+' 니케</strong><span>'+ (hasAverage?'전체 평균 높은순':'내 점수 높은순')+(demo?' · 예시':'')+'</span></div>'+ (rows.length?rows.map(row=>{
    const strength=row.topPercent===null?null:100-row.topPercent;
    const featured=featuredScoreRank(row.topPercent,row.rank);
    return '<div class="score-breakdown-row"><img src="/'+esc(row.nikke.imageUrl)+'" alt="" loading="lazy"/><div class="score-breakdown-name"><strong>'+esc(row.nikke.name)+'</strong><small>'+ (row.average===null?'전체 평균 미제공':'전체 평균 '+number(row.average,2)+'점')+(row.sampleCount===null?' · 예시':' · '+row.sampleCount+'계정')+'</small></div><div class="score-breakdown-ranking"><div><span'+(featured?' class="score-prism-label"':'')+'>'+ (featured??(row.topPercent===null?(row.owned?'비교 대기':'미보유'):'상위 '+number(row.topPercent,1)+'%'))+'</span><small>내 점수 '+number(row.score,2)+'</small></div><span class="element-score-track"><i style="width:'+(strength??0)+'%;background:'+(strength===null?'#899187':scoreColor(strength))+'"></i></span></div></div>';
-  }).join(''):pendingRows?'':'<p class="score-breakdown-empty">이 속성의 비교 통계가 아직 없어요.</p>')+pendingRows+'</div>';
+  }).join(''):'<p class="score-breakdown-empty">이 속성의 비교 통계가 아직 없어요.</p>')+'</div>';
  }
  function scoreChart(){
   if(!demo&&account?.scoreError)return `<p class="my-summary-note" role="status">${esc(account.scoreError)}</p>`;
@@ -192,7 +195,7 @@ export async function mountMyNikke(root:HTMLElement,isCurrent:()=>boolean,shared
   if(!demo&&account?.scoreStatus==='failed')return '<p class="my-summary-note" role="status">미미르 스코어를 계산하지 못했어요.</p>';
   const examples=[7.5,24,48,89,65];
   const scores=Object.entries(elements).map(([code,label],index)=>{
-   const values=demo?roster.filter(g=>g.nikke.element===code&&g.score!==null&&!pendingScoreIds.includes(g.nikke.id)).map(g=>g.score!):[];
+   const values=demo?roster.filter(g=>g.nikke.element===code&&g.score!==null).map(g=>g.score!):[];
    const comparison=account?.elementScores?.[code.toLowerCase()];
    return {code,label,score:demo?(values.length?values.reduce((a,b)=>a+b,0):null):comparison?.score??null,
     topPercent:demo?examples[index]:comparison?.topPercent??null,sampleCount:demo?null:comparison?.sampleCount??0,rank:demo?null:comparison?.rank};

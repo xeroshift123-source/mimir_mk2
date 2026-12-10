@@ -128,6 +128,7 @@ async function profile(id:string,refresh=false,onGrowth?:(profile:AccountProfile
   commanders.set(id,commander);
  }
  const value=savedProfile(linkedAccount(id,commander,selected),commander,result.data??{});
+ if(comparisons?.syncId&&comparisons.syncId===commander.scoreSyncId) applyWindScores(value,comparisons);
  if(comparisons?.bufferRanks)value.bufferRanks=comparisons.bufferRanks;
  if(comparisons?.coopScores&&comparisons.syncId===commander.scoreSyncId){
   value.coopSyncId=comparisons.syncId;
@@ -141,7 +142,20 @@ async function profile(id:string,refresh=false,onGrowth?:(profile:AccountProfile
 export async function readCoopResults(profile:AccountProfile){
  const comparison=await callFunction('getMimirScoreComparisons',{openId:profile.account.id});
  if(comparison.syncId!==profile.coopSyncId||!comparison.coopScores)return null;
- return {...profile,coopScores:comparison.coopScores,coopErrors:comparison.coopErrors};
+ const next={...profile,coopScores:comparison.coopScores,coopErrors:comparison.coopErrors};
+ applyWindScores(next,comparison);
+ return next;
+}
+function applyWindScores(profile:AccountProfile,comparison:LegacyRecord){
+ if(typeof comparison.windScoresReady!=='boolean')return;
+ profile.windScoresPending=!comparison.windScoresReady
+  &&profile.profile.characters.some(character=>character.name_code===5189||character.name_code===5190);
+ profile.scores={...profile.scores,...comparison.windScores};
+ profile.nikkeComparisons={...profile.nikkeComparisons,...comparison.data};
+ profile.elementScores={...profile.elementScores};
+ const wind=comparison.elementRanks?.wind;
+ if(typeof wind?.score==='number')profile.elementScores.wind=wind;
+ else delete profile.elementScores.wind;
 }
 export async function refreshFirebaseProfile(id:string,onGrowth:(profile:AccountProfile)=>void,isCurrent=()=>true){
  try{await auth.authStateReady();return await profile(id,true,onGrowth,isCurrent);}

@@ -90,7 +90,8 @@ let coopTimer:ReturnType<typeof setTimeout>|undefined;
 function acceptProfile(profile:AccountProfile){
  clearTimeout(coopTimer);
  accountProfile=profile;
- if(profile.coopSyncId&&profile.profile.characters.some(c=>Object.hasOwn(coopTargets,c.name_code)&&awaitingCoopScore(profile,c.name_code))){
+ if(profile.coopSyncId&&(profile.profile.characters.some(c=>Object.hasOwn(coopTargets,c.name_code)&&awaitingCoopScore(profile,c.name_code))
+  ||(profile.windScoresPending&&Date.now()-Date.parse(profile.account.updatedAt)<10*60000))){
   const revision=sessionRevision;
   const schedule=()=>{coopTimer=setTimeout(async()=>{
    if(accountProfile!==profile||sessionRevision!==revision)return;

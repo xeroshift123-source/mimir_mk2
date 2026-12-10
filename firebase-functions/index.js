@@ -12,6 +12,21 @@ exports.getMimirScoreComparisons=functions.runWith({timeoutSeconds:60,memory:'51
 // The legacy profile sync writes this pending snapshot atomically with the commander.
 const {onDocumentWritten}=require('firebase-functions/v2/firestore');
 const {syncCoopScores}=require('./coop-score');
+const {syncWindScores,refreshWindDistributions}=require('./wind-score');
+exports.scoreWindOnProfileSync=onDocumentWritten({
+ region:'asia-northeast3',database:'mimirdb',document:'nikke_score_results/{openId}',timeoutSeconds:540,
+ retry:true,maxInstances:2,concurrency:1,secrets:['DILDORO_API_KEY'],
+},async event=>{
+ const before=event.data?.before.data(),after=event.data?.after.data();
+ if(!after?.syncId||!['complete','partial'].includes(after.status)||after.windExtension?.syncId===after.syncId)return;
+ if(before?.syncId===after.syncId&&before.status===after.status)return;
+ if(Date.now()-Date.parse(event.time)>3600000)return;
+ const db=getFirestore('mimirdb'),openId=event.params.openId;
+ const commander=(await db.collection('commanders').doc(openId).get()).data();
+ await syncWindScores(db,event.data.after.ref,after.syncId,commander,process.env.DILDORO_API_KEY);
+});
+exports.refreshWindScoreDistributions=functions.runWith({timeoutSeconds:540,memory:'512MB'})
+ .pubsub.schedule('every 6 hours').onRun(()=>refreshWindDistributions(getFirestore('mimirdb')));
 exports.scoreCoopOnProfileSync=onDocumentWritten({
  database:'mimirdb',document:'nikke_score_results/{openId}',timeoutSeconds:540,
  retry:true,maxInstances:2,concurrency:1,secrets:['DILDORO_API_KEY'],

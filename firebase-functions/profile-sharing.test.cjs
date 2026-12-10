@@ -24,7 +24,7 @@ function fixture(){
   }}],
   ['nikke_score_distributions/'+key,{policyHash:POLICY_HASH,generatedAtMs:now,damages:Array(20).fill(1e8)}],
   ['mimir_coop_score_cache/private-open/targets/5129',{syncId:'private-sync',updatedAt:now,result:{duration:120,version:'v1',score:75}}],
-  ['mimir_coop_distributions/5129',{updatedAt:now,versions:{v1:Array(20).fill(75)}}],
+  ['mimir_coop_distributions/5129',{updatedAt:now,versions:{v1:Array(10).fill(75),v2:Array(10).fill(80)}}],
  ]);
  const snap=ref=>({exists:records.has(ref),data:()=>records.get(ref),get:field=>records.get(ref)?.[field]});
  const getAll=async(...refs)=>refs.map(snap);
@@ -56,7 +56,7 @@ test('private by default, owner can enable, rotate and revoke; sharing survives 
  assert.equal(profile.scores[key].score,5);
  assert.equal(profile.nikkeComparisons[key].average,5);
  assert.equal(profile.representativeBadgeId,'worldcup_test');
- assert.deepEqual(profile.coopScores['5129'],{score:75,version:'v1',updatedAt:now,topPercent:50,rank:1});
+ assert.deepEqual(profile.coopScores['5129'],{score:75,version:'v1',updatedAt:now,topPercent:75,rank:11});
  assert.deepEqual(profile.profile.characters[0].equipment[0].overloadOptions,[7000515,0,7000610]);
  assert.doesNotMatch(JSON.stringify(profile),/private|uid|openId|email|cookie|token|damage|policyHash/);
 
